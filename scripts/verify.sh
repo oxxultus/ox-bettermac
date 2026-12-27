@@ -14,6 +14,10 @@ xcrun swiftc -module-cache-path .build/swift-module-cache \
   -o .build/checks/quick-access-tests
 .build/checks/quick-access-tests
 xcrun swiftc -module-cache-path .build/swift-module-cache -target arm64-apple-macos14.0 \
+  BetterMac/Presentation/Features/Translation/State/TextTranslation.swift Tests/TranslationTests.swift \
+  -o .build/checks/translation-tests
+.build/checks/translation-tests
+xcrun swiftc -module-cache-path .build/swift-module-cache -target arm64-apple-macos14.0 \
   BetterMac/Presentation/Notch/NotchReveal.swift BetterMac/Presentation/Notch/NotchMotion.swift Tests/NotchRevealTests.swift -o .build/checks/notch-reveal-tests
 .build/checks/notch-reveal-tests
 xcrun swiftc -module-cache-path .build/swift-module-cache \
@@ -44,6 +48,8 @@ for configuration in Debug Release; do
     -derivedDataPath .build build -quiet
   if [[ $configuration == Debug ]]; then bash scripts/verify-conversion.sh; fi
   bundle=".build/Build/Products/$configuration/BetterMac.app/Contents"
+  test "$(plutil -extract NSServices.0.NSMessage raw -o - "$bundle/Info.plist")" = translateSelection
+  plutil -extract NSServices.0.NSRequiredContext xml1 -o - "$bundle/Info.plist" >/dev/null
   test -x "$bundle/Helpers/BetterMacFiles"
   grep -q "rhwp 0.9.3" "$bundle/Resources/BetterMacFiles-LICENSE.txt"
   diff -u <(bash scripts/build-info.sh) "$bundle/Resources/BetterMacBuild.txt"

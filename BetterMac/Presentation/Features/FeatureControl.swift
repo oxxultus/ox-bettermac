@@ -15,7 +15,7 @@ extension AppModel {
         switch feature {
         case .battery, .turbine: return !helperControlBusy
         case .display: return !changingDisplayProfile
-        case .caffeine, .network, .conversion: return true
+        case .caffeine, .network, .conversion, .translation: return true
         case .overview, .appearance, .appSettings: return false
         }
     }
@@ -35,6 +35,9 @@ extension AppModel {
         case .conversion:
             conversion.setEnabled(enabled)
             recordFeature(.conversion, enabled: enabled)
+        case .translation:
+            if !enabled { translation.clear() }
+            recordFeature(.translation, enabled: enabled)
         case .caffeine:
             recordFeature(.caffeine, enabled: enabled)
             if !enabled { stopPreventSleep() }

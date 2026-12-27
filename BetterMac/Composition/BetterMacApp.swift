@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
             }
         _ = AppUpdates.shared
+        NSApp.servicesProvider = self
         if model.needsSetup {
             model.openFeature(.overview)
             return
@@ -31,6 +32,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: .seconds(2))
             AppModel.shared.manageHelpers(.setup, automatic: true)
         }
+    }
+
+    @MainActor @objc(translateSelection:userData:error:)
+    func translateSelection(_ pasteboard: NSPasteboard, userData: String?,
+                            error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let model = AppModel.shared
+        guard model.isFeatureEnabled(.translation) else {
+            error.pointee = "macOS 15 이상에서 BetterMac의 일반 설정 → 기능 관리 → 번역을 켜세요."
+            return
+        }
+        guard let text = pasteboard.string(forType: .string), text.contains(where: { !$0.isWhitespace }) else {
+            error.pointee = "번역할 텍스트를 선택하세요."
+            return
+        }
+        model.translation.text = text
+        model.translation.translate(on: .sidebar)
+        model.openFeature(.translation)
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

@@ -203,6 +203,11 @@ struct NotchView: View {
         case .caffeine: SummaryTimerCard(model: model, compact: compact)
         case .display: SummaryBrightnessCard(model: model, compact: compact)
         case .network: SummaryNetworkCard(model: model, compact: compact)
+        case .translation:
+            if #available(macOS 15, *) {
+                TranslationControls(translation: model.translation, surface: .notch)
+                    .summarySurface()
+            }
         case .conversion:
             ConversionControls(conversion: conversion, compact: true)
                 .padding(.horizontal, 18).frame(height: conversion.message == nil ? 176 : 220)

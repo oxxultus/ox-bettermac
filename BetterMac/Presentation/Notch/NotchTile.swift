@@ -35,6 +35,8 @@ struct NotchTile: View {
             case .finished: "결과 보기"
             }
             return ("doc.badge.arrow.up", value, look.tint, conversion.stage == .running)
+        case .translation:
+            return (feature.symbol, model.translation.status, look.tint, model.translation.request != nil)
         default: return (feature.symbol, "", look.tint, false)
         }
     }

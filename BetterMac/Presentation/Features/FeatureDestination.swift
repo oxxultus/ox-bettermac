@@ -12,6 +12,8 @@ extension Feature {
         case .network: NetworkView()
         case .caffeine: CaffeineView()
         case .conversion: ConversionView(conversion: model.conversion)
+        case .translation:
+            if #available(macOS 15, *) { TranslationView(translation: model.translation) }
         case .appearance: AppearanceView()
         case .appSettings: AppSettingsView()
         }

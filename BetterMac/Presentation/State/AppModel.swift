@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     static let shared = AppModel()
     @Published private(set) var needsSetup = SetupPreferences.needsSetup()
     let conversion = FileConversion()
+    let translation = TextTranslation()
     @Published var windowRequest = 0
     let openQuickControls = PassthroughSubject<Void, Never>()
 
@@ -38,7 +39,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    let unsupportedFeatures = MacHardware.current.unavailable
+    let unsupportedFeatures: Set<Feature> = {
+        var unsupported = MacHardware.current.unavailable
+        if #unavailable(macOS 15) { unsupported.insert(.translation) }
+        return unsupported
+    }()
     var hiddenFeatures: Set<Feature> { needsSetup ? Set(Feature.configurable) : disabledFeatures.union(unsupportedFeatures) }
 
     @Published var chargeLimit = min(max(storedDouble("BatteryChargeLimit", default: 65), 30), 100) { didSet { saveBatterySettings(); scheduleBatteryPolicyApply() } }

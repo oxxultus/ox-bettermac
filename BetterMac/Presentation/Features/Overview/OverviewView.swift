@@ -118,6 +118,7 @@ struct OverviewView: View {
             guard let down = model.liveDownloadMbps, let up = model.liveUploadMbps else { return (link, "수집 중") }
             return (link, String(format: "↓ %.1f   ↑ %.1f Mbps", down, up))
         case .conversion: return ("사진 크기와 품질 조절", "문서 PDF 변환 · 병합")
+        case .translation: return ("이 Mac에서 텍스트 번역", "붙여넣고 번역")
         case .battery, .overview, .appearance, .appSettings:
             return ("", "")
         }

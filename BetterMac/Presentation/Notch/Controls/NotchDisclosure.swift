@@ -15,6 +15,7 @@ struct NotchDisclosure: View {
         case .caffeine: "타이머 설정"
         case .display: "밝기와 디스플레이"
         case .network: "측정 기록"
+        case .translation: "번역 도구"
         case .conversion: conversion.stage == .ready ? "변환 옵션" : "저장 옵션"
         default: feature.title
         }
@@ -104,6 +105,14 @@ struct NotchDisclosure: View {
                     }
                     SpeedHistoryChart(samples: Array(model.speedTestHistory.suffix(historyCount)))
                 }
+            }
+        case .translation:
+            HStack {
+                Text("자동 설정은 한국어를 영어로, 다른 언어를 한국어로 번역합니다.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("앱에서 열기") { controller.open(.translation) }
+                    .disabled(model.translation.request != nil)
             }
         case .conversion:
             VStack(alignment: .leading, spacing: 10) {

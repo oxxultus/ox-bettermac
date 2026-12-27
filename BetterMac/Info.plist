@@ -47,6 +47,21 @@
     <true/>
     <key>LSUIElement</key>
     <true/>
+    <key>NSServices</key>
+    <array>
+        <dict>
+            <key>NSMenuItem</key>
+            <dict><key>default</key><string>BetterMac으로 번역</string></dict>
+            <key>NSMessage</key>
+            <string>translateSelection</string>
+            <key>NSPortName</key>
+            <string>BetterMac</string>
+            <key>NSRequiredContext</key>
+            <dict/>
+            <key>NSSendTypes</key>
+            <array><string>public.utf8-plain-text</string></array>
+        </dict>
+    </array>
     <key>NSAppleEventsUsageDescription</key>
     <string>선택한 문서의 표와 차트를 PDF로 저장하기 위해 해당 Microsoft Office 앱에서 복사본을 엽니다.</string>
     <key>NSHighResolutionCapable</key>

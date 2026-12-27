@@ -25,7 +25,8 @@ struct FeatureManagementCard: View {
                         }
                         Spacer(minLength: 8)
                         if model.unsupportedFeatures.contains(feature) {
-                            Text("이 Mac에서 미지원").font(.callout).foregroundStyle(.secondary)
+                            Text(feature == .translation ? "macOS 15 이상 필요" : "이 Mac에서 미지원")
+                                .font(.callout).foregroundStyle(.secondary)
                         } else {
                             FeatureSwitch(feature: feature)
                         }
@@ -44,6 +45,7 @@ struct FeatureManagementCard: View {
         case .display: "끄면 해상도 미리보기와 소프트웨어 밝기 조절이 해제됩니다."
         case .network: "끄면 전송량과 속도 측정이 멈춥니다. Wi-Fi 연결은 유지됩니다."
         case .conversion: "끄면 변환이 취소되고 이미 저장된 파일은 유지됩니다."
+        case .translation: "끄면 진행 중인 번역을 취소하고 원문과 번역 결과를 지웁니다."
         case .overview, .appearance, .appSettings: ""
         }
     }

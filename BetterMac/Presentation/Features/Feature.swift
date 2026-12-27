@@ -8,6 +8,7 @@ enum Feature: String, CaseIterable, Identifiable {
     case display
     case network
     case conversion
+    case translation
     case appearance
     case appSettings
 
@@ -22,6 +23,7 @@ enum Feature: String, CaseIterable, Identifiable {
         case .network: "네트워크"
         case .caffeine: "졸피뎀"
         case .conversion: "파일 변환"
+        case .translation: "번역"
         case .appearance: "모양과 노치"
         case .appSettings: "일반 설정"
         }
@@ -45,6 +47,7 @@ enum Feature: String, CaseIterable, Identifiable {
         case .network: "waveform.path.ecg"
         case .caffeine: "cup.and.saucer"
         case .conversion: "doc.badge.arrow.up"
+        case .translation: "character.bubble"
         case .appearance: "paintpalette"
         case .appSettings: "slider.horizontal.3"
         }
