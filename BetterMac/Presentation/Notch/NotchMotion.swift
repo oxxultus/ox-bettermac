@@ -5,6 +5,11 @@ enum NotchMotion {
     static let reveal = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)
     static let hover = Animation.easeOut(duration: 0.12)
 
+    static func fold(full: Bool, glance: Bool) -> Animation {
+        let duration = full && !glance ? 0.23 : 0.17
+        return .timingCurve(0.32, 0.04, 0.22, 1, duration: duration)
+    }
+
     static func delay(for index: Int) -> TimeInterval {
         Double(min(5, max(0, index))) * 0.03
     }

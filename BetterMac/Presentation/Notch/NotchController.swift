@@ -6,19 +6,34 @@ final class NotchController: ObservableObject {
     enum Mode { case resting, glance, tools, drop }
     @Published private(set) var mode = Mode.resting
     let eyes = EyePosition()
-    enum Fold { case details, controls }
-    @Published private(set) var folding: Fold?
+    enum Fold { case details, controls, panel }
+    @Published private(set) var folding: Fold? {
+        didSet { foldGeneration &+= 1 }
+    }
+    private var foldGeneration = 0
+    var retracting: Bool { folding == .panel }
+    private(set) var restingSize = CGSize(width: 140, height: 5)
+    var glanceSize: CGSize { CGSize(width: 300, height: topInset + 54) }
+    var dropSize: CGSize { CGSize(width: 392, height: topInset + 154) }
+    var visibleSize: CGSize {
+        if retracting { return restingSize }
+        switch mode {
+        case .resting: return restingSize
+        case .glance: return glanceSize
+        case .drop: return dropSize
+        case .tools: return CGSize(width: grid.width, height: visibleHeight)
+        }
+    }
     var tileHeight: CGFloat { topInset + 192 + CGFloat(grid.rows - 1) * 116 }
-    var visibleHeight: CGFloat {
+    private var visibleHeight: CGFloat {
         switch folding {
         case .controls: tileHeight
         case .details: toolsHeight - detailHeight
-        case nil: toolsHeight
+        case .panel, nil: toolsHeight
         }
     }
     @Published private(set) var toolsHeight: CGFloat = 0
     @Published private(set) var topInset: CGFloat = 0
-    @Published private(set) var retracting = false
     @Published var pinned = false
     @Published private(set) var dragLabel = ""
     @Published private(set) var selected: Feature? {
@@ -96,25 +111,41 @@ final class NotchController: ObservableObject {
 
     // Keep the panel at its current size until the mask finishes folding.
     func pressTile(_ feature: Feature) {
+        guard !retracting else { return }
         if feature != selected || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             toggle(feature)
         } else {
-            folding = folding == .controls ? nil : .controls
+            animateFold(folding == .controls ? nil : .controls)
         }
     }
 
     func pressDisclosure() {
+        guard !retracting else { return }
         if !expanded || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             setExpanded(!expanded)
         } else {
-            folding = folding == .details ? nil : .details
+            animateFold(folding == .details ? nil : .details)
         }
     }
 
-    func finishFold() {
+    // An interrupted animation also calls its completion. Only the latest fold owns the window.
+    private func animateFold(_ next: Fold?) {
+        guard folding != next else { return }
+        let generation = foldGeneration &+ 1
+        let animation = NotchMotion.fold(full: next == .panel || retracting, glance: mode == .glance)
+        withAnimation(animation, completionCriteria: .logicallyComplete) {
+            folding = next
+        } completion: { [weak self] in
+            guard let self, self.foldGeneration == generation else { return }
+            self.finishFold()
+        }
+    }
+
+    private func finishFold() {
         switch folding {
         case .controls: if let selected { toggle(selected) }
         case .details: setExpanded(false)
+        case .panel: show(.resting)
         case nil: break
         }
     }
@@ -122,27 +153,27 @@ final class NotchController: ObservableObject {
     func toggle(_ feature: Feature) {
         guard mode == .tools, model.isFeatureEnabled(feature) else { return }
         dismissal?.cancel()
-        retracting = false
         selected = selected == feature ? nil : feature
         reposition()
     }
 
     func setExpanded(_ open: Bool) {
-        guard mode == .tools, selected != nil, expanded != open else { return }
+        guard mode == .tools, selected != nil, !retracting, expanded != open else { return }
         folding = nil
         measuredHeight = open ? 48 : 0
         reposition()
     }
 
     func fitDetails(_ height: CGFloat, for feature: Feature) {
-        guard expanded, feature == selected, height > 0, measuredHeight != ceil(height) else { return }
+        guard expanded, folding == nil, feature == selected, height > 0, measuredHeight != ceil(height) else { return }
         measuredHeight = ceil(height)
         reposition()
     }
 
     func back() {
-        if expanded { setExpanded(false) }
-        else if let selected { toggle(selected) }
+        guard !retracting else { return }
+        if expanded && folding == nil { pressDisclosure() }
+        else if let selected, folding != .controls { pressTile(selected) }
         else { close() }
     }
 
@@ -161,7 +192,6 @@ final class NotchController: ObservableObject {
     func show(_ next: Mode) {
         dismissal?.cancel()
         guard layersVisible else { return }
-        if retracting { retracting = false }
         if folding != nil { folding = nil }
         if next == .resting { selected = nil; pinned = false }
         mode = next
@@ -175,6 +205,8 @@ final class NotchController: ObservableObject {
             eyes.stop()
             watchOutsideClicks(false)
             panel.orderOut(nil)
+            dismissal?.cancel()
+            folding = nil
             selected = nil
             mode = .resting
             pinned = false
@@ -190,14 +222,15 @@ final class NotchController: ObservableObject {
         panel.interactive = mode == .tools
         watchOutsideClicks(panel.interactive)
         let camera = screen.safeAreaInsets.top
+        restingSize.width = camera > 0 ? 192 : 140
         let inset = max(24, camera)
         if topInset != inset { topInset = inset }
         let width: CGFloat, height: CGFloat
         switch mode {
         case .resting:
-            width = camera > 0 ? 192 : 140
+            width = restingSize.width
             height = camera > 0 ? camera + 3 : 7
-        case .glance: width = 300; height = inset + 54
+        case .glance: width = glanceSize.width; height = glanceSize.height
         case .tools:
             width = grid.width
             let extra: CGFloat = selected == .conversion ? (model.conversion.message == nil ? 176 : 220) : 176
@@ -207,7 +240,7 @@ final class NotchController: ObservableObject {
             if target != detailHeight { detailHeight = target }
             height = base + target
             if toolsHeight != height { toolsHeight = height }
-        case .drop: width = 392; height = inset + 154
+        case .drop: width = dropSize.width; height = dropSize.height
         }
         let w = min(width, screen.frame.width)
         let frame = NSRect(x: (screen.frame.midX - w / 2).rounded(), y: screen.frame.maxY - height, width: w, height: height)
@@ -222,7 +255,7 @@ final class NotchController: ObservableObject {
 
     func entered() {
         dismissal?.cancel()
-        if retracting { retracting = false }
+        if retracting { animateFold(nil) }
         if mode == .resting { show(.glance) }
     }
 
@@ -237,32 +270,18 @@ final class NotchController: ObservableObject {
         dismissal = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(85))
             guard !Task.isCancelled, let self, self.canRetract, !self.panel.frame.contains(NSEvent.mouseLocation) else { return }
-            if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                self.retracting = true
-                try? await Task.sleep(for: .milliseconds(175))
-                guard !Task.isCancelled, self.canRetract, self.retracting else { return }
-            }
-            self.show(.resting)
-        }
-    }
-
-    func dismissTools() {
-        guard mode == .tools, selected == nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            close()
-            return
-        }
-        dismissal?.cancel()
-        retracting = true
-        dismissal = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(175)) } catch { return }
-            guard let self, self.retracting else { return }
             self.close()
         }
     }
 
     func close() {
-        guard mode != .resting else { return }
-        show(.resting)
+        guard mode != .resting, !retracting else { return }
+        dismissal?.cancel()
+        if mode == .drop || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            show(.resting)
+        } else {
+            animateFold(.panel)
+        }
     }
 
     func open(_ feature: Feature) {

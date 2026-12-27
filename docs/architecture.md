@@ -64,6 +64,8 @@ BetterMac/Composition        화면, 실행 로직, 구현체를 조립
 
 ## 텍스트 번역
 
+노치 접기는 [NotchController](../BetterMac/Presentation/Notch/NotchController.swift)의 `animateFold`에서 세부 설정, 조작부, 전체 패널로 구분합니다. [NotchReveal](../BetterMac/Presentation/Notch/NotchReveal.swift)은 상단 중앙을 기준으로 보이는 영역만 줄입니다. 창 크기가 갑자기 바뀌면 `finishFold`에 중단점을 두고, 다시 열기 전의 완료 콜백이 무시되는지 확인합니다. 동작 줄이기를 켜면 애니메이션 없이 상태를 전환합니다.
+
 macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Views/TranslationView.swift)과 노치가 [TextTranslation](../BetterMac/Presentation/Features/Translation/State/TextTranslation.swift) 하나를 공유합니다. 서비스 메뉴는 [Info.plist](../BetterMac/Info.plist)의 `NSServices`와 [AppDelegate.translateSelection](../BetterMac/Composition/BetterMacApp.swift)에서 연결합니다. 원문과 결과는 메모리에만 보관합니다.
 
 번역이 멈추면 `phase`에 기록된 요청 ID와 실행 위치(`sidebar`, `notch`)부터 확인하세요. 해당 화면 하나만 [MacTranslation](../BetterMac/Adapters/Translation/MacTranslation.swift)의 SwiftUI 번역 작업을 생성합니다. 원문이나 언어를 바꾸거나 요청을 시작한 화면을 닫으면 해당 요청을 무효화합니다. 다른 화면의 닫힘과 이전 요청의 응답은 현재 결과에 영향을 주지 않습니다. `Tests/TranslationTests.swift`는 언어 다운로드 없이 이 경로를 검사합니다.

@@ -2,6 +2,7 @@ import SwiftUI
 
 private final class PanelSize: ObservableObject {
     @Published var height: CGFloat = 216
+    @Published var closing = false
 }
 
 private struct TestPanel: View {
@@ -9,7 +10,8 @@ private struct TestPanel: View {
 
     var body: some View {
         Color.white.frame(height: size.height).mask(alignment: .top) {
-            NotchReveal(visibleHeight: size.height, radius: 26)
+            NotchReveal(visibleHeight: size.closing ? 5 : size.height, radius: size.closing ? 8 : 26,
+                        visibleWidth: size.closing ? 140 : 200)
                 .animation(.linear(duration: 3), value: size.height)
         }
     }
@@ -54,6 +56,21 @@ struct NotchRevealTests {
         let x = frame.pixelsWide / 2
         precondition(frame.colorAt(x: x, y: 0)!.alphaComponent > 0.99, "Notch header disappeared")
         precondition(frame.colorAt(x: x, y: frame.pixelsHigh - 1)!.alphaComponent < 0.01, "Reveal skipped")
-        print("Notch header stays visible while the panel grows")
+        // Interrupt the opening. The panel must contract on both axes without drifting off center.
+        withAnimation(.linear(duration: 0.8)) { size.closing = true }
+        try await Task.sleep(for: .milliseconds(280))
+        let partial = snapshot()
+        let width = partial.pixelsWide
+        let row = (0..<width).filter { partial.colorAt(x: $0, y: 1)!.alphaComponent > 0.5 }
+        precondition(row.count > width * 7 / 10 && row.count < width, "Width snapped on exit")
+        precondition(abs(row.first! + row.last! + 1 - width) <= 1, "Notch center moved")
+        precondition(partial.colorAt(x: x, y: initial.pixelsHigh - 1)!.alphaComponent < 0.01,
+                     "Height failed to retract")
+        withAnimation(NotchMotion.fold(full: true, glance: false)) { size.closing = false }
+        try await Task.sleep(for: .milliseconds(440))
+        let reopened = snapshot()
+        precondition(reopened.colorAt(x: 5, y: 1)!.alphaComponent > 0.99)
+        precondition(reopened.colorAt(x: x, y: reopened.pixelsHigh - 2)!.alphaComponent > 0.99)
+        print("Notch stays top-centered during opening, closing and reentry")
     }
 }

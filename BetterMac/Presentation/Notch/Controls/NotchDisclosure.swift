@@ -42,7 +42,7 @@ struct NotchDisclosure: View {
                 guard inside, !controller.expanded else { return }
                 hoverTask = Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(260))
-                    guard !Task.isCancelled, controller.selected == feature else { return }
+                    guard !Task.isCancelled, controller.selected == feature, controller.folding == nil else { return }
                     controller.setExpanded(true)
                 }
             }

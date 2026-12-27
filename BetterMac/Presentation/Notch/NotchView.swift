@@ -23,20 +23,13 @@ struct NotchView: View {
 
     var body: some View {
         quickPanel
-            .modifier(NotchSlide(glancing: controller.mode == .glance, retracting: controller.retracting,
-                                 distance: controller.mode == .tools ? CGFloat(192 + (controller.grid.rows - 1) * 116) : 54))
+            .modifier(NotchSlide(glancing: controller.mode == .glance))
+            .allowsHitTesting(!controller.retracting)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environmentObject(model)
             .environmentObject(controller)
             .environment(\.colorScheme, scheme)
             .accentColor(tint).tint(tint)
-            .task(id: controller.folding) {
-                guard controller.folding != nil else { return }
-                if !reduceMotion {
-                    do { try await Task.sleep(for: .milliseconds(175)) } catch { return }
-                }
-                controller.finishFold()
-            }
             .onChange(of: controller.mode, initial: true) { _, mode in
                 waitingForTools = mode != .tools
             }
@@ -44,11 +37,10 @@ struct NotchView: View {
 
     private var quickPanel: some View {
         let resting = controller.mode == .resting
-        let radius: CGFloat = resting ? 8 : 26
         let tools = controller.mode == .tools
         return VStack(spacing: 10) {
             if resting {
-                Circle().fill(Color(rgb: 0x2D4668)).frame(width: 3, height: 3).padding(.top, 2)
+                Color.clear.frame(height: controller.restingSize.height)
             } else {
                 header.frame(height: tools ? 42 : 32)
                 if tools {
@@ -58,6 +50,10 @@ struct NotchView: View {
                             controls(selected)
                                 .allowsHitTesting(controller.folding != .controls)
                             NotchDisclosure(feature: selected, conversion: conversion)
+                        }
+                        .overlay {
+                            scheme.notchSurface.opacity(controller.folding == .controls ? 1 : 0)
+                                .allowsHitTesting(false)
                         }
                         .id(selected)
                         .transition(.identity)
@@ -74,34 +70,43 @@ struct NotchView: View {
         .padding(.horizontal, resting ? 0 : 21)
         .padding(.bottom, tools ? (controller.selected == nil ? 29 : 9) : (resting ? 0 : 17))
         .frame(maxWidth: .infinity, alignment: .top)
-        .background(scheme.notchSurface)
         .overlay(alignment: .bottom) {
             if tools && controller.selected == nil {
-                NotchGrip { controller.dismissTools() }
+                NotchGrip { controller.close() }
             }
         }
+        .offset(y: controller.retracting && !reduceMotion ? -controller.topInset : 0)
+        .background(scheme.notchSurface)
         .overlay {
-            if scheme == .light {
-                UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius)
-                    .strokeBorder(.black.opacity(0.14), lineWidth: 1).allowsHitTesting(false)
-            }
+            scheme.notchSurface.opacity(controller.retracting || resting ? 1 : 0)
+                .animation(reduceMotion || resting ? nil : NotchMotion.hover, value: controller.retracting)
+                .allowsHitTesting(false)
         }
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius))
+        .overlay(alignment: .top) {
+            Circle().fill(Color(rgb: 0x2D4668)).frame(width: 3, height: 3).padding(.top, 2)
+                .opacity(resting || controller.retracting ? 1 : 0)
+                .allowsHitTesting(false)
+        }
         .overlay {
             if resting || controller.mode == .glance {
                 Button { controller.show(.tools) } label: { Color.clear.contentShape(Rectangle()) }
                     .buttonStyle(.plain).accessibilityLabel("BetterMac 도구 열기")
             }
         }
-        .mask(alignment: .top) {
-            if tools {
-                let opening = waitingForTools && !reduceMotion
-                NotchReveal(visibleHeight: opening ? controller.topInset + 54 : controller.visibleHeight,
-                            radius: radius, visibleWidth: opening ? 300 : controller.grid.width)
-                    .animation(reduceMotion ? nil : NotchMotion.reveal, value: controller.visibleHeight)
-                    .animation(reduceMotion ? nil : NotchMotion.reveal, value: opening)
-            } else { Rectangle() }
+        .overlay(alignment: .top) {
+            if scheme == .light { outline(border: true).allowsHitTesting(false) }
         }
+        .mask(alignment: .top) { outline() }
+    }
+
+    private func outline(border: Bool = false) -> some View {
+        let collapsed = controller.retracting || controller.mode == .resting
+        let opening = controller.mode == .tools && waitingForTools && !reduceMotion
+        let size = opening && !collapsed ? controller.glanceSize : controller.visibleSize
+        return NotchReveal(visibleHeight: size.height, radius: collapsed ? 8 : 26,
+                           visibleWidth: size.width, border: border)
+            .animation(reduceMotion || collapsed ? nil : NotchMotion.reveal, value: controller.toolsHeight)
+            .animation(reduceMotion || collapsed ? nil : NotchMotion.reveal, value: opening)
     }
 
     @ViewBuilder private var face: some View {
@@ -124,7 +129,7 @@ struct NotchView: View {
                     action(controller.pinned ? "pin.fill" : "pin", controller.pinned ? "고정 해제" : "노치 고정") {
                         controller.pinned.toggle()
                     }
-                    action("xmark", "노치 접기") { controller.dismissTools() }
+                    action("xmark", "노치 접기") { controller.close() }
                 }
             } else if controller.mode == .glance {
                 HStack {
@@ -240,16 +245,13 @@ private struct NotchTileStyle: ButtonStyle {
 // Resize the window once. Only its contents move during the hover animation.
 private struct NotchSlide: ViewModifier {
     let glancing: Bool
-    let retracting: Bool
-    let distance: CGFloat
     @State private var visible = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .offset(y: ((glancing && !visible) || retracting) && !reduceMotion ? -distance : 0)
+            .offset(y: glancing && !visible && !reduceMotion ? -54 : 0)
             .animation(reduceMotion || !glancing ? nil : .easeOut(duration: 0.22), value: visible)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: retracting)
             .onChange(of: glancing, initial: true) { _, active in visible = active }
     }
 }
