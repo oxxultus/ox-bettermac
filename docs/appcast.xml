@@ -6,18 +6,18 @@
     <description>BetterMac for Apple Silicon</description>
     <sparkle:bundleIdentifier>com.bettermac.app</sparkle:bundleIdentifier>
     <item>
-      <title>BetterMac 0.7.4</title>
-      <description><![CDATA[macOS가 충전 보류 요청을 만료시킨 뒤 전원 요청 해제 오류가 반복되는 문제를 수정했습니다. 충전 상한과 팬 설정은 유지됩니다. 업데이트 후 충전 상한이 보이지 않으면 일반 설정 → 앱 관리 → 고급 관리에서 배터리 헬퍼를 확인하세요. ‘설치 필요’일 때만 ‘내장 헬퍼 연결’을 누르고 ‘연결됨’으로 바뀌는지 확인하세요.]]></description>
-      <pubDate>Sat, 26 Dec 2026 01:41:07 +0000</pubDate>
-      <sparkle:version>35</sparkle:version>
-      <sparkle:shortVersionString>0.7.4</sparkle:shortVersionString>
+      <title>BetterMac 0.7.5</title>
+      <description><![CDATA[노치와 사이드바에 번역을 추가했습니다. 복사한 문장은 ‘붙여넣고 번역’을 누르세요. 다른 앱에서 텍스트를 선택한 뒤 ‘서비스 → BetterMac으로 번역’도 사용할 수 있습니다. 번역은 macOS 15 이상에서 지원하며 처음에는 언어 다운로드가 필요할 수 있습니다.]]></description>
+      <pubDate>Sun, 27 Dec 2026 16:19:23 +0000</pubDate>
+      <sparkle:version>36</sparkle:version>
+      <sparkle:shortVersionString>0.7.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.4/BetterMac-0.7.4-arm64.dmg"
-                 sparkle:edSignature="uQ0sTFkYWF1s/qj9C5xIi3eo7EjEw1VBKMUZrRb8g9ezIzrcbrB7d2qteg5f3XhdQU7Px72Yput7woms3gayDw==" length="44419104" type="application/octet-stream"/>
+      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg"
+                 sparkle:edSignature="3vbyXtdbebfKffCBYy+FiAIzXibTtJmG/5jT2/jKmWIhL6DhppeTlp1gAYx2hD8oGEK+j9OLu+YHGXN7uG74Dw==" length="44527731" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: syyi3A0+d//qac5239pQ8X0S2vE9/Q8Z0QyAM/kBCqppLfFmk+xvwRmrPQRE/q4f60sk177sSdWN6GcBMpqWCQ==
-length: 1460
+edSignature: D5hCijWbhfx0pyNbjvOESXKRf66k9wYnhJbfsTKGdefOtV2Nq9I5fzrpZPfPz6XhgzK5GJYmmPS44rfxgav9AQ==
+length: 1368
 -->

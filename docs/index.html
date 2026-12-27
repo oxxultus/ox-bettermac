@@ -34,14 +34,14 @@
       <div class="wrap stage">
         <div class="intro">
           <h1 id="headline">내 맥의 제어판을<br><span>원하는 자리에.</span></h1>
-          <p>화면 상단의 눈을 클릭해 배터리와 팬을 확인하세요. 사진이나 문서를 끌어 놓으면 파일에 맞는 변환 도구가 열립니다.</p>
+          <p>화면 상단의 눈을 클릭해 배터리와 팬을 확인하세요. 복사한 문장은 바로 번역하고, 사진이나 문서는 끌어 놓아 변환하세요.</p>
           <div class="actions">
-            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.4/BetterMac-0.7.4-arm64.dmg">
+            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>DMG 다운로드
             </a>
             <a class="guide" href="#install">설치 방법 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
-          <small>v0.7.4 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
+          <small>v0.7.5 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
         </div>
         <figure aria-label="예시 데이터로 본 BetterMac 앱 화면">
           <div class="screens">
@@ -60,7 +60,7 @@
     <section class="wrap block widgets" id="notch" aria-labelledby="notch-title">
       <div>
         <h2 id="notch-title">화면 위에<br>작은 두 눈.</h2>
-        <p class="lead">화면 상단 중앙의 눈을 클릭하고 원하는 기능을 누르세요. 바로 아래에서 충전 상한과 팬, 잠자기 방지, 밝기, 네트워크, 파일 변환을 조작할 수 있습니다.</p>
+        <p class="lead">화면 상단 중앙의 눈을 클릭하고 원하는 기능을 누르세요. 바로 아래에서 충전 상한과 팬, 잠자기 방지, 밝기, 네트워크를 조절하거나 파일 변환과 번역을 시작할 수 있습니다.</p>
         <p>모양과 노치의 미리보기에서 −로 숨기고 +로 추가하세요. 좌우 화살표로 순서를 바꿉니다. 앱과 노치는 블랙, 라이트, 시스템 모드를 지원합니다. 기본 아이콘은 D1 티타늄입니다. 앱과 실행 중인 Dock에서는 12가지 색을 바꿔 쓸 수 있어요.</p>
         <p>일반 설정에서 쓰지 않는 기능을 끄면 사이드바, 개요, 노치에서도 사라집니다. 빠른 제어에서만 숨기면 기능은 계속 작동합니다. 노치를 끄면 Dock에서 앱을 열 수 있습니다.</p>
         <a class="guide" href="assets/notch-motion.mp4">노치 조작 영상 보기 · 6초 <span aria-hidden="true">↗</span></a>
@@ -91,6 +91,14 @@
     <section class="wrap block" id="features" aria-labelledby="feature-title">
       <h2 id="feature-title">노치에서 바로 할 수 있는 일</h2>
       <p class="lead">켜진 기능은 표시등에 색이 들어옵니다. 카드를 누르면 그 아래에 조작부가 펼쳐지고, ∨를 가리키면 프리셋이 열립니다. 카드를 다시 눌러 접은 뒤 아래 손잡이를 위로 밀면 노치가 닫힙니다. 눈을 클릭하면 개요로 이동합니다.</p>
+      <div class="translation">
+        <div>
+          <h3>문장을 복사하고 바로 번역하세요</h3>
+          <p>노치에서 ‘붙여넣고 번역’을 누르거나 직접 입력한 뒤 ⌘↩를 누르세요. 한국어는 영어로, 다른 언어는 한국어로 번역합니다. 원하는 언어를 직접 선택할 수도 있습니다.</p>
+          <small>macOS 15 이상 · 기기 내 번역 · 첫 사용 시 언어 다운로드가 필요할 수 있습니다.</small>
+        </div>
+        <a href="assets/translation.png"><img src="assets/translation.png" width="1740" height="400" loading="lazy" alt="노치에서 오늘 날씨에 관한 문장을 영어로 번역한 예시 확대"></a>
+      </div>
       <div class="features">
         <article>
           <svg class="blue" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="26" height="24" rx="5"/><circle cx="21" cy="11" r="2"/><path d="m4 23 8-9 8 9 4-4 4 4"/></svg>
@@ -136,14 +144,18 @@
         <p class="lead">Developer ID로 서명하고 Apple 공증을 받은 설치 파일입니다. Xcode 없이 사용할 수 있습니다.</p>
         <p><strong>0.5.4 이하를 사용 중이라면</strong> 기존 앱을 종료하고 DMG로 한 번 교체하세요. 업데이트 주소가 바뀌어 0.5.5부터 앱에서 다음 버전을 받을 수 있습니다.</p>
         <div class="policy-links"><a href="privacy.html"><strong>개인정보 처리방침</strong></a><a href="terms.html">이용약관</a></div>
-        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.4">v0.7.4 릴리스 정보 <span aria-hidden="true">↗</span></a>
+        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.5">v0.7.5 릴리스 정보 <span aria-hidden="true">↗</span></a>
       </div>
       <div class="steps">
         <ol class="install-list">
-          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.4/BetterMac-0.7.4-arm64.dmg">BetterMac 0.7.4 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
+          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg">BetterMac 0.7.5 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
           <li>BetterMac을 응용 프로그램 폴더로 끌어 놓고, 기존 앱이 있으면 ‘대치’를 선택하세요.</li>
           <li>BetterMac을 처음 열면 기능별 설명을 읽고 사용할 기능을 선택한 후 ‘다음’과 ‘설정 완료’를 누르세요. 기존 사용자는 일반 설정에서 안내를 다시 볼 수 있습니다.</li>
         </ol>
+        <details>
+          <summary>다른 앱에서 선택한 문장도 번역할 수 있나요?</summary>
+          <p>macOS 서비스를 지원하는 앱에서 문장을 선택한 뒤 ‘서비스 → BetterMac으로 번역’을 누르세요. 원문과 결과는 앱 창과 노치에서 공유하며 번역 기록을 파일에 저장하지 않습니다. macOS 15 이상에서 일반 설정 → 기능 관리 → 번역을 켜야 합니다.</p>
+        </details>
         <details>
           <summary>어떤 파일을 변환할 수 있나요?</summary>
           <p>HEIC, HEIF, JPEG, PNG, WebP, TIFF 사진은 비율이나 긴 변 길이로 줄일 수 있습니다. JPEG와 WebP는 품질이나 목표 용량을 지정할 수 있습니다. 여러 장을 넣으면 PDF 합치기가 먼저 선택됩니다. 노치에서는 아래쪽 ∨를 펼치면 됩니다.</p>

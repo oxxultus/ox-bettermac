@@ -67,6 +67,17 @@ figcaption button[aria-pressed="true"] { color: #082758; background: #fff; box-s
 .block { padding-block: var(--section); }
 h2 { font-size: clamp(30px, 3.16vw, 46px); line-height: 1.24; letter-spacing: -.055em; text-wrap: balance; }
 .lead { font-size: clamp(16px, 1.35vw, 19px); max-width: 38em; margin-top: 16px; }
+.translation {
+  display: grid; grid-template-columns: 1fr 1.6fr; gap: 5%; align-items: center;
+  border-top: 1px solid var(--line); padding-top: 32px; margin-top: 40px;
+}
+.translation p { margin-top: 8px; }
+.translation small { margin-top: 12px; }
+.translation img { display: block; width: 100%; height: auto; border-radius: 16px; }
+@media (max-width: 900px) {
+  .translation { grid-template-columns: 1fr; gap: 20px; }
+  .translation img { border-radius: 10px; }
+}
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 6%; margin-top: 48px; }
 article { border-top: 1px solid var(--line); padding-top: 30px; }
 article svg { width: 32px; height: 32px; display: block; margin-bottom: 17px; }

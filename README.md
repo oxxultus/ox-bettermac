@@ -2,8 +2,8 @@
   <img src="docs/assets/icon.png" width="104" alt="BetterMac 기본 아이콘 D1 티타늄">
   <h1>BetterMac</h1>
   <p><strong>Mac의 충전 상한과 팬 속도를 노치에서 바로 조절하세요</strong><br>
-  눈 모양 버튼을 누르면 빠른 제어가 열립니다. 사진이나 문서를 노치에 놓으면 파일에 맞는 변환 도구가 열립니다.</p>
-  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.4/BetterMac-0.7.4-arm64.dmg"><strong>0.7.4 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
+  노치에서 문장을 바로 번역하고, 사진이나 문서를 끌어 놓아 변환하세요.</p>
+  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg"><strong>0.7.5 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/notch.png">
     <img src="docs/assets/notch-light.png" alt="노치 빠른 제어에서 배터리 상태 또는 잠자기 방지 타이머를 펼친 화면" width="660">
@@ -13,7 +13,7 @@
 
 **Apple Silicon · macOS 14 이상 · SwiftUI · 한국어**
 
-Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.4)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.5)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
 
 ## 개인정보와 이용약관
 
@@ -31,15 +31,29 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 [노치 조작 영상 · 6초](https://oxxultus.github.io/ox-bettermac/assets/notch-motion.mp4) · [디자인 미리보기](design/BetterMac-Motion.png) · [OpenPencil 원본](design/BetterMac-Motion.fig)
 
-- **노치** — 화면 상단 중앙에 마우스를 올리면 눈이 포인터를 따라갑니다. 눈을 클릭해 빠른 제어를 여세요. 배터리, 터빈, 잠자기 방지, 밝기, 네트워크, 파일 변환 중 하나를 누르면 아래로 조작부가 펼쳐집니다. 한 번 더 누르면 접힙니다.
+- **노치** — 화면 상단 중앙에 마우스를 올리면 눈이 포인터를 따라갑니다. 눈을 클릭해 빠른 제어를 여세요. 배터리, 터빈, 잠자기 방지, 밝기, 네트워크, 파일 변환, 번역 중 하나를 누르면 아래로 조작부가 펼쳐집니다. 한 번 더 누르면 접힙니다.
 - **노치 접기** — 열린 카드를 다시 누른 뒤 아래 손잡이를 클릭하거나 위로 미세요. 짧게 당기면 손잡이가 제자리로 돌아옵니다. macOS에서 **동작 줄이기**를 켜면 카드를 한 번에 표시합니다.
 - **빠른 제어** — **모양과 노치 → 노치 빠른 제어**에서 표시 항목과 순서를 바꾸세요. 미리보기의 −로 숨기고 +로 다시 추가하세요. 화살표로 순서를 바꿀 수 있습니다. 숨긴 기능도 계속 작동합니다. 노치도 시스템 설정·라이트·블랙을 따릅니다.
 - **세부 조작** — 아래쪽 ∨를 누르거나 잠시 가리키면 프리셋과 추가 옵션이 펼쳐집니다. 포인터만 올려도 설정값은 그대로입니다. 노치 왼쪽 설정 버튼은 모양과 노치를, 열린 노치의 눈은 앱 개요를 엽니다. 노치를 끄면 Dock에서 앱을 열 수 있습니다. 종료는 **일반 설정 → 앱 실행**에서 할 수 있습니다.
+- **[바로 번역](#translate)** — 복사한 문장을 노치에서 바로 번역하세요. macOS 15 이상이 필요합니다.
 - **파일 변환** — 노치에 파일을 놓거나 사이드바의 [파일 변환](#convert)에서 선택하세요. 노치의 ∨를 펼치면 크기, 품질, 저장 방식을 바꿀 수 있습니다.
 - **개인 설정** — 블랙, 라이트, 시스템 모드와 강조 색상을 고를 수 있습니다. **모양과 노치 → 앱 아이콘**에서 다크와 라이트 각 6종 중 하나를 고르세요. 선택한 아이콘은 앱과 실행 중인 Dock에 표시됩니다. Finder에는 기본 아이콘인 **D1 티타늄**이 표시됩니다.
 - **기능 관리** — 일반 설정에서 사용하지 않는 기능을 끄면 관련 작업이 멈추고 사이드바, 개요, 노치에서 사라집니다. 저장한 빠른 제어 순서는 유지됩니다.
 
+<a id="translate"></a>
+
+## 바로 번역
+
+macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙여넣고 번역**을 누르세요. 직접 입력할 때는 **⌘↩**로 번역합니다. 서비스를 지원하는 다른 앱에서는 문장을 선택한 뒤 **서비스 → BetterMac으로 번역**을 사용할 수 있습니다.
+
+<img src="docs/assets/translation.png" width="780" alt="한국어 문장을 영어로 번역한 노치 조작부">
+
+- **한·영 자동**은 한국어를 영어로, 다른 언어를 한국어로 번역합니다. 언어를 직접 선택하고, 결과가 나온 뒤 가운데 화살표를 눌러 번역문을 새 원문으로 바꿀 수 있습니다.
+- [Apple 번역](https://developer.apple.com/documentation/translation/translationsession)은 이 Mac에서 실행합니다. 지원 언어는 macOS에 따라 다르며 처음에는 언어 다운로드가 필요할 수 있습니다.
+- 원문과 결과는 노치와 앱 창에서 공유하며 번역 이력을 파일에 저장하지 않습니다. **모두 지우기** 또는 **일반 설정 → 기능 관리 → 번역 끄기**로 비울 수 있습니다. 이미 복사한 내용은 클립보드에 남습니다.
+
 <a id="convert"></a>
+
 ## 파일 변환
 
 한 번에 1~500개 파일을 놓을 수 있습니다. 파일을 놓은 뒤 **취소**하면 전체 선택이 비워집니다. 목록에서 **×**를 누르면 해당 파일만 빠집니다. 작업 도중 취소해도 이미 저장한 파일은 유지됩니다.
@@ -81,6 +95,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 | 기능 | 할 수 있는 일 |
 | --- | --- |
 | 노치 빠른 제어 | 미리보기에서 표시 항목과 순서 변경. 색상과 표시등으로 작동 상태를, 테두리로 선택 항목을 구분 |
+| 번역 | 기기 내 텍스트 번역, 원문 언어 감지, 결과 복사, 서비스 메뉴 지원 (macOS 15 이상) |
 | 파일 변환 | 사진 크기·용량 조절, 한글·Office 문서 PDF 저장, PDF 합치기·추출, OCR, 파일명 일괄 변경, ZIP |
 | 배터리 · 볼트 | 잔량, 온도, 사이클, 충전 추이 확인. 지원되는 헬퍼로 충전 상한 설정 |
 | 팬 · 터빈 | 온도와 팬별 RPM 확인. 제어가 지원되면 자동, 저소음, 균형, 최대, 사용자 프리셋과 온도별 속도 사용 |
@@ -98,7 +113,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 **0.5.4 이하에서 업데이트할 때**는 기존 앱을 종료하고 아래 DMG로 한 번 교체하세요. 저장소 이전으로 업데이트 주소가 바뀌었습니다. 0.5.5부터는 앱에서 다음 버전을 받을 수 있습니다.
 
-1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.4/BetterMac-0.7.4-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
+1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
 2. 응용 프로그램에서 BetterMac을 엽니다. 처음 실행하면 설명을 읽고 사용할 기능을 고른 뒤 **다음 → 설정 완료**를 누르세요. 선택한 기능에 필요한 헬퍼 등록을 요청합니다. macOS가 요청하면 관리자 승인과 백그라운드 실행 허용을 완료하세요.
 3. 앱 사이드바 하단이나 **일반 설정 → 앱 업데이트**에서 **업데이트 확인**을 누릅니다. 새 버전이 있으면 같은 자리에 파란색 **다운로드** 버튼이 나타납니다. 다운로드 후 **설치 및 재실행**을 선택합니다. 앱이 다시 열리면 필요한 헬퍼 업데이트를 함께 시도합니다.
 
@@ -125,7 +140,7 @@ cd ox-bettermac
 bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 ```
 
-[0.7.4 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.7.4.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
+[0.7.5 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.7.5.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
 
 기본 빌드는 앱과 내장 헬퍼의 arm64 아키텍처, 로컬 서명을 검사합니다. 화면, 네트워크, 잠자기 방지, 배터리 정보부터 사용할 수 있습니다. 팀 서명이 없는 빌드에서는 관리자 헬퍼를 설치할 수 없습니다.
 
@@ -192,7 +207,7 @@ bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 - 충전 제한과 자동 방전을 켜고 어댑터를 연결한 상태에서 상한을 초과해 실제로 방전되면 보라색으로 표시합니다. 이 표시는 전력 흐름을 나타내며 차단 성공 여부는 따로 확인합니다.
 - 배터리 상한은 30~100% 범위에서 설정하며 80% 미만은 명시적으로 허용해야 합니다. macOS와 펌웨어에 따라 적용되지 않을 수 있습니다. 충전 보류와 어댑터 차단은 별개입니다.
 - [macOS 잔량 보정](https://support.apple.com/ko-kr/102338) 중에는 설정한 상한을 넘어 100%까지 충전될 수 있습니다. 자동 방전을 켜면 보정 상태가 남아 있어도 배터리가 완충을 보고하고 충전 중지가 10초 이상 확인된 뒤 상한으로 한 번 복귀합니다.
-- 0.7.4에 포함된 배터리 헬퍼 11은 macOS가 충전 보류 요청을 만료시켜도 저장한 상한을 유지합니다. 보류가 필요한지 확인하고 필요할 때만 다시 요청합니다.
+- 0.7.4부터 포함된 배터리 헬퍼 11은 macOS가 충전 보류 요청을 만료시켜도 저장한 상한을 유지합니다. 보류가 필요한지 확인하고 필요할 때만 다시 요청합니다.
 - **볼트 → 상한 초과 시 자동 방전**은 상한을 넘을 때 어댑터 공급을 일시 차단하고 상한에서 복구합니다. 앱을 실행해 두세요. 0.7.2부터는 배터리 헬퍼 10 이상이 필요합니다.
 - **클램쉘에서도 자동 방전**을 켜면 덮개를 닫고 외장 화면을 사용할 때도 상한을 넘으면 방전합니다. 자동 방전은 수동 잠자기를 막지 않습니다.
 - 잠들 때는 어댑터 입력을 복구하고 충전 상한 설정은 유지합니다. 깨어나면 잔량과 연결 상태를 다시 확인합니다. 전원 전환으로 Mac이 잠들면 반복해서 잠드는 일을 막기 위해 덮개를 열 때까지 방전을 쉽니다.
