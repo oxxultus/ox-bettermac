@@ -8,6 +8,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var needsSetup = SetupPreferences.needsSetup()
     let conversion = FileConversion()
     let translation = TextTranslation()
+    @Published var showingVPN = false
     @Published var windowRequest = 0
     let openQuickControls = PassthroughSubject<Void, Never>()
 

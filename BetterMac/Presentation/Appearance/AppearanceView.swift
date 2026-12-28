@@ -93,7 +93,7 @@ private struct NotchPreview: View {
                         if look.eyes { RobotEyes(expression: .awake, size: 13, offset: offset, tint: scheme.notchTint(look.tint)) }
                     }
                     .frame(width: 182, height: look.eyes ? 81 : 25)
-                    .background(scheme.notchSurface, in: UnevenRoundedRectangle(bottomLeadingRadius: 20, bottomTrailingRadius: 20))
+                    .background { NotchGlass(enabled: look.glass, scheme: scheme, radius: 20) }
                     .shadow(color: .black.opacity(0.38), radius: 10, y: 5)
                 }
                 Text(!look.notch ? "노치가 꺼져 있습니다" : look.eyes ? "마우스를 올리면 눈이 나타납니다" : "화면 상단을 클릭해 도구를 여세요")
@@ -149,6 +149,10 @@ struct AppearanceView: View {
             }
             section("노치") {
                 Toggle(isOn: $look.notch) { detail("노치 사용", "화면 상단 중앙을 클릭해 카드를 열거나 파일을 놓아 변환하세요. 노치를 끄면 Dock에 앱이 표시됩니다.") }
+                Divider()
+                Toggle(isOn: $look.glass) {
+                    detail("리퀴드 글래스", "펼친 노치에 배경이 비칩니다. 투명도 줄이기나 대비 증가가 켜져 있으면 단색으로 표시됩니다.")
+                }.disabled(!look.notch)
                 Divider()
                 Toggle(isOn: $look.eyes) { detail("눈으로 반응하기", "동작 줄이기를 켜면 눈이 움직이지 않습니다.") }.disabled(!look.notch)
                 Divider()

@@ -51,10 +51,7 @@ struct NotchView: View {
                                 .allowsHitTesting(controller.folding != .controls)
                             NotchDisclosure(feature: selected, conversion: conversion)
                         }
-                        .overlay {
-                            scheme.notchSurface.opacity(controller.folding == .controls ? 1 : 0)
-                                .allowsHitTesting(false)
-                        }
+                        .opacity(controller.folding == .controls ? 0 : 1)
                         .id(selected)
                         .transition(.identity)
                     }
@@ -76,7 +73,7 @@ struct NotchView: View {
             }
         }
         .offset(y: controller.retracting && !reduceMotion ? -controller.topInset : 0)
-        .background(scheme.notchSurface)
+        .background { NotchGlass(enabled: look.glass && !resting, scheme: scheme, radius: resting ? 8 : 26) }
         .overlay {
             scheme.notchSurface.opacity(controller.retracting || resting ? 1 : 0)
                 .animation(reduceMotion || resting ? nil : NotchMotion.hover, value: controller.retracting)

@@ -1,0 +1,4 @@
+module CVPN {
+    header "VPN.h"
+    export *
+}

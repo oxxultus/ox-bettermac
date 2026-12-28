@@ -76,8 +76,60 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 0.7.6
-        CURRENT_PROJECT_VERSION: 37
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 38
+  VPNKit:
+    type: framework
+    platform: macOS
+    sources: [VPN/App, VPN/Shared/Plan.swift, VPN/ProfileManagement, Shared/HelperTrust.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bettermac.app.VPNKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+        SKIP_INSTALL: YES
+        SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
+        OTHER_LDFLAGS: '$(inherited) "$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a" -framework Security -framework SystemConfiguration'
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 38
+    preBuildScripts:
+      - name: Build VPN runtime
+        basedOnDependencyAnalysis: false
+        script: |
+          /bin/bash "$SRCROOT/scripts/build-vpn.sh"
+  VPNProfiles:
+    type: xpc-service
+    platform: macOS
+    sources: [VPN/ProfileManagement, VPN/ProfileAgent, Shared/HelperTrust.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bettermac.app.profiles
+        INFOPLIST_FILE: VPN/ProfileAgent.plist
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 38
+  VPNTunnel:
+    type: system-extension
+    platform: macOS
+    sources: [VPN/Tunnel, VPN/Shared/Plan.swift]
+    dependencies:
+      - target: VPNKit
+        link: false
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bettermac.app.tunnel
+        PRODUCT_NAME: com.bettermac.app.tunnel
+        PRODUCT_MODULE_NAME: VPNTunnel
+        INFOPLIST_FILE: VPN/Tunnel.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
+        OTHER_LDFLAGS: '$(inherited) "$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a" -framework Security -framework SystemConfiguration'
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 38
   BetterMac:
     type: application
     platform: macOS
@@ -88,6 +140,9 @@ targets:
           - BetterMac.entitlements
           - maintain-helper.sh
       - path: BetterMac/maintain-helper.sh
+        buildPhase: resources
+      - path: VPN/Resources/ProfileIcons
+        type: folder
         buildPhase: resources
       - path: docs/privacy.html
         buildPhase: resources
@@ -104,6 +159,12 @@ targets:
       - package: libwebp
         product: libwebp
       - package: Sparkle
+      - target: VPNKit
+        embed: true
+      - target: VPNProfiles
+        embed: true
+      - target: VPNTunnel
+        embed: true
       - target: BetterMacWidget
         embed: true
       - target: BetterMacBatteryHelper
@@ -118,10 +179,11 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES
         CODE_SIGN_ENTITLEMENTS: BetterMac/BetterMac.entitlements
-        MARKETING_VERSION: 0.7.6
-        CURRENT_PROJECT_VERSION: 37
+        MARKETING_VERSION: 0.8.0
+        CURRENT_PROJECT_VERSION: 38
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: BetterMac/Info.plist
+        SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
         SWIFT_OBJC_BRIDGING_HEADER: BetterMac/BetterMac-Bridging-Header.h
         OTHER_LDFLAGS: '$(inherited) "$(SRCROOT)/.build/rust/libbettermac_core.a"'
     preBuildScripts:
@@ -134,6 +196,11 @@ targets:
         script: |
           /bin/bash "$SRCROOT/scripts/build-core.sh"
     postBuildScripts:
+      - name: Embed VPN notices
+        basedOnDependencyAnalysis: false
+        script: |
+          export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
+          python3 "$SRCROOT/scripts/vpn-notices.py" > "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/VPN-LICENSE.txt"
       - name: Embed File Tools
         basedOnDependencyAnalysis: false
         outputFiles:

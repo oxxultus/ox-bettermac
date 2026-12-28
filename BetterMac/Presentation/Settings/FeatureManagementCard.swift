@@ -43,7 +43,7 @@ struct FeatureManagementCard: View {
         case .battery: "끄면 충전 제한과 자동 방전을 해제하고 macOS에 충전을 맡깁니다."
         case .turbine: "끄면 온도 측정을 멈추고 팬 속도를 자동으로 조절합니다."
         case .display: "끄면 해상도 미리보기와 소프트웨어 밝기 조절이 해제됩니다."
-        case .network: "끄면 전송량과 속도 측정이 멈춥니다. Wi-Fi 연결은 유지됩니다."
+        case .network: "끄면 전송량과 속도 측정, VPN 상태 조회가 멈춥니다. 기존 Wi-Fi와 VPN 연결은 유지됩니다."
         case .conversion: "끄면 변환이 취소되고 이미 저장된 파일은 유지됩니다."
         case .translation: "끄면 진행 중인 번역을 취소하고 원문과 번역 결과를 지웁니다."
         case .overview, .appearance, .appSettings: ""

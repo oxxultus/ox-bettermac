@@ -1,3 +1,4 @@
+import VPNKit
 import SwiftUI
 import Charts
 
@@ -6,6 +7,18 @@ struct NetworkView: View {
     @State private var confirmClearHistory = false
 
     var body: some View {
+        VStack(spacing: 16) {
+            Picker("네트워크 도구", selection: $model.showingVPN) {
+                Label("인터넷", systemImage: "speedometer").tag(false)
+                Label("VPN", systemImage: "lock.shield").tag(true)
+            }
+            .labelsHidden().pickerStyle(.segmented)
+            .frame(maxWidth: 340)
+            if model.showingVPN { VPNView() } else { internet }
+        }
+    }
+
+    private var internet: some View {
         VStack(spacing: 16) {
             DashboardCard(
                 title: "인터넷 속도",

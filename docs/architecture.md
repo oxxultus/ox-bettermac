@@ -90,3 +90,13 @@ macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Vi
 앱 화면은 [Features](../BetterMac/Presentation/Features), [Notch](../BetterMac/Presentation/Notch), [Settings](../BetterMac/Presentation/Settings)에 있습니다. 앱 파일이나 타깃을 추가하면 `project.yml`과 `xcodegen generate` 결과를 함께 반영합니다. 패키지 내부 파일은 SwiftPM이 자동으로 찾습니다. 전체 검증은 `bash scripts/verify.sh`입니다.
 
 [배터리 제어 기록](battery-control.md) · [헬퍼 교체와 복구](helper-build-isolation.md) · [팬 안전 점검](fan-lifecycle.md)
+
+## 네트워크와 VPN
+
+[네트워크 화면](../BetterMac/Presentation/Features/Network/Views/NetworkView.swift)은 인터넷 측정과 VPN을 나눕니다. 노치에서 VPN을 열 때도 같은 화면을 사용합니다. 네트워크 기능을 끄면 해당 화면과 주기적인 상태 조회가 사라집니다. 기존 연결을 자동으로 해제하지 않습니다.
+
+- [VPNKit](../VPN/App/Workspace.swift)은 VPN 화면을 처음 열 때 상태 모델을 만들고, 화면이 보일 때만 주기적으로 상태를 읽습니다. [모델](../VPN/App/Model.swift)에서 프로필 저장, 연결 요청, OS가 보고한 상태를 따로 확인하세요.
+- [WireGuard 어댑터](../VPN/App/VPN.swift)는 BetterMac 터널 ID만 대상으로 삼습니다. [키체인](../VPN/App/Vault.swift)에 저장한 설정은 연결 시 메모리로 전달합니다. [시스템 확장](../VPN/Tunnel/PacketTunnelProvider.swift)은 앱 번들에 포함되며 Rust [구성 분석](../VPN/crates/core)과 [BoringTun 연동](../VPN/crates/runtime)을 사용합니다.
+- L2TP/IPsec은 [macOS 네트워크 서비스](../VPN/App/MacL2TP.swift)가 제어합니다. [프로필 삭제 서비스](../VPN/ProfileAgent)는 현재 사용자와 양쪽 서명을 확인합니다. BetterMac에서 만든 연결 해제 상태의 프로필만 재검사 후 삭제합니다. Tailscale은 [서명 확인을 거친 로컬 앱](../VPN/App/Mesh.swift)에 요청합니다.
+- 검증에는 `bash scripts/verify-vpn.sh --screenshots`를 사용합니다. 테스트 프로필과 메모리 내 패킷만 사용합니다. 실제 확장 승인, 원격 서버 연결, 기기 관리의 프로필 설치와 삭제는 별도 검증 대상입니다.
+- [배포 전 검사](../scripts/prepare-vpn-signing.py)는 앱과 터널의 Developer ID 프로파일 및 인증서 일치 여부를 확인합니다. 두 파일 모두 저장소 밖 또는 무시되는 `.build/signing/`에 보관합니다. 개발자 계정에 연결해 새 인증서를 만들지 않습니다.

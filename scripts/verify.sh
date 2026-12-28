@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/check-architecture.sh
+bash scripts/verify-vpn.sh
 swift test --package-path Modules --scratch-path "$PWD/.build/modules"
 bash scripts/build-core.sh test
 mkdir -p .build/checks .build/swift-module-cache
@@ -51,6 +52,13 @@ for configuration in Debug Release; do
   test "$(plutil -extract NSServices.0.NSMessage raw -o - "$bundle/Info.plist")" = translateSelection
   plutil -extract NSServices.0.NSRequiredContext xml1 -o - "$bundle/Info.plist" >/dev/null
   test -x "$bundle/Helpers/BetterMacFiles"
+  test -x "$bundle/Frameworks/VPNKit.framework/VPNKit"
+  test -x "$bundle/XPCServices/VPNProfiles.xpc/Contents/MacOS/VPNProfiles"
+  tunnel="$bundle/Library/SystemExtensions/com.bettermac.app.tunnel.systemextension/Contents"
+  test -x "$tunnel/MacOS/com.bettermac.app.tunnel"
+  test "$(plutil -extract CFBundleIdentifier raw -o - "$tunnel/Info.plist")" = com.bettermac.app.tunnel
+  test -s "$bundle/Resources/ProfileIcons/LucideIcons.json"
+  grep -q boringtun "$bundle/Resources/VPN-LICENSE.txt"
   grep -q "rhwp 0.9.3" "$bundle/Resources/BetterMacFiles-LICENSE.txt"
   diff -u <(bash scripts/build-info.sh) "$bundle/Resources/BetterMacBuild.txt"
   for document in privacy.html terms.html legal.css; do

@@ -14,7 +14,7 @@ struct NotchDisclosure: View {
         case .turbine: "터빈 프리셋"
         case .caffeine: "타이머 설정"
         case .display: "밝기와 디스플레이"
-        case .network: "측정 기록"
+        case .network: "측정 기록과 VPN"
         case .translation: "번역 도구"
         case .conversion: conversion.stage == .ready ? "변환 옵션" : "저장 옵션"
         default: feature.title
@@ -92,18 +92,28 @@ struct NotchDisclosure: View {
                 }.disabled(model.displayID == 0)
             }
         case .network:
-            if model.speedTestHistory.isEmpty {
-                Text("속도 측정을 마치면 여기에 기록이 표시됩니다.").foregroundStyle(.secondary)
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text("최근 측정").font(.headline)
-                        Spacer()
-                        Picker("표시할 기록", selection: $historyCount) {
-                            ForEach([5, 10, 30], id: \.self) { Text("\($0)건").tag($0) }
-                        }.pickerStyle(.segmented).labelsHidden().fixedSize()
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("VPN", systemImage: "lock.shield")
+                    Spacer()
+                    Button("앱에서 열기") {
+                        model.showingVPN = true
+                        controller.open(.network)
                     }
-                    SpeedHistoryChart(samples: Array(model.speedTestHistory.suffix(historyCount)))
+                }
+                if model.speedTestHistory.isEmpty {
+                    Text("속도 측정을 마치면 여기에 기록이 표시됩니다.").foregroundStyle(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("최근 측정").font(.headline)
+                            Spacer()
+                            Picker("표시할 기록", selection: $historyCount) {
+                                ForEach([5, 10, 30], id: \.self) { Text("\($0)건").tag($0) }
+                            }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                        }
+                        SpeedHistoryChart(samples: Array(model.speedTestHistory.suffix(historyCount)))
+                    }
                 }
             }
         case .translation:

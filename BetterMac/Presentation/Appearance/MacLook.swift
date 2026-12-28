@@ -48,6 +48,9 @@ final class MacLook: ObservableObject {
     @Published var notch = storedBool("NotchEnabled", default: true) {
         didSet { UserDefaults.standard.set(notch, forKey: "NotchEnabled") }
     }
+    @Published var glass = storedBool("NotchGlass", default: true) {
+        didSet { UserDefaults.standard.set(glass, forKey: "NotchGlass") }
+    }
     @Published var eyes = storedBool("NotchEyes", default: true) {
         didSet { UserDefaults.standard.set(eyes, forKey: "NotchEyes") }
     }

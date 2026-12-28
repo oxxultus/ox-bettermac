@@ -30,6 +30,8 @@ sign --preserve-metadata=entitlements "$version/XPCServices/Downloader.xpc"
 sign "$version/Autoupdate"
 sign "$version/Updater.app"
 sign "$framework"
+sign "$app/Contents/Frameworks/VPNKit.framework"
+sign "$app/Contents/XPCServices/VPNProfiles.xpc"
 sign "$app/Contents/Helpers/BetterMacFiles"
 for helper in BetterMacBatteryHelper BetterMacFanHelper; do
     tool="$app/Contents/Library/LaunchServices/$helper"
@@ -39,9 +41,18 @@ done
 team=$(codesign -dv --verbose=4 "$tool" 2>&1 | sed -n 's/^TeamIdentifier=//p')
 [[ "$team" =~ ^[A-Z0-9]{10}$ ]]
 widget="$app/Contents/PlugIns/BetterMacWidget.appex"
+tunnel="$app/Contents/Library/SystemExtensions/com.bettermac.app.tunnel.systemextension"
+if [[ "$stamp" == --timestamp ]]; then
+    python3 scripts/prepare-vpn-signing.py "$stage" "$team" "$SIGN_IDENTITY"
+    sign --entitlements "$stage/BetterMac_Tunnel.entitlements" "$tunnel"
+else
+    sign "$tunnel"
+fi
 for target in BetterMacWidget BetterMac; do
     file="$stage/$target.entitlements"
-    sed 's/$(TeamIdentifierPrefix)/'"$team"'./g' "$target/$target.entitlements" > "$file"
+    if [[ "$target" == BetterMacWidget || "$stamp" != --timestamp ]]; then
+        sed 's/$(TeamIdentifierPrefix)/'"$team"'./g' "$target/$target.entitlements" > "$file"
+    fi
     if [[ "$target" == BetterMacWidget ]]; then bundle="$widget"; else bundle="$app"; fi
     sign --entitlements "$file" "$bundle"
     codesign -d --entitlements - "$bundle" 2>/dev/null | grep -F "$team.com.bettermac.controls" >/dev/null
@@ -51,6 +62,8 @@ check() {
     codesign --verify --strict -R="anchor apple generic and identifier \"$1\" and certificate leaf[subject.OU] = \"$team\"" "$2"
 }
 check com.bettermac.app "$app"
+check com.bettermac.app.tunnel "$tunnel"
+check com.bettermac.app.profiles "$app/Contents/XPCServices/VPNProfiles.xpc"
 check com.bettermac.app.widget "$widget"
 for kind in Battery Fan; do
     id=$(echo "$kind" | tr '[:upper:]' '[:lower:]')

@@ -46,7 +46,7 @@ struct NotchTile: View {
         let color = info.lit ? scheme.notchTint(info.tint) : Color.secondary
         let accent = scheme.notchTint(look.tint)
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-        let neutral = scheme == .light ? Color.white : Color(rgb: 0x15171D)
+        let neutral = scheme == .light ? Color.white : Color.white.opacity(0.075)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 4) {
                 color

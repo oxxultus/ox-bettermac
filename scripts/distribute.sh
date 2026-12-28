@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 profile=${NOTARY_PROFILE:-BetterMac}
-if [[ -n "$(git status --porcelain -- Modules Core BetterMac BetterMacWidget BetterMacBatteryHelper BetterMacFanHelper Shared BetterMac.xcodeproj project.yml scripts docs/privacy.html docs/terms.html docs/legal.css)" ]]; then
+if [[ -n "$(git status --porcelain -- Modules Core VPN BetterMac BetterMacWidget BetterMacBatteryHelper BetterMacFanHelper Shared BetterMac.xcodeproj project.yml scripts docs/privacy.html docs/terms.html docs/legal.css)" ]]; then
     echo "배포할 앱과 스크립트를 먼저 커밋하세요." >&2
     exit 1
 fi
@@ -23,6 +23,22 @@ verify() {
 }
 verify "$app"
 verify "$app/Contents/Helpers/BetterMacFiles"
+verify "$app/Contents/Frameworks/VPNKit.framework"
+verify "$app/Contents/XPCServices/VPNProfiles.xpc"
+tunnel="$app/Contents/Library/SystemExtensions/com.bettermac.app.tunnel.systemextension"
+verify "$tunnel"
+for target in BetterMac BetterMac_Tunnel; do
+    if [[ "$target" == BetterMac ]]; then bundle="$app"; else bundle="$tunnel"; fi
+    test -s "$bundle/Contents/embedded.provisionprofile"
+    codesign -d --entitlements - --xml "$bundle" 2>/dev/null > "$stage/$target.signed.plist"
+    python3 - "$stage/$target.entitlements" "$stage/$target.signed.plist" <<'PY'
+import plistlib, sys
+from pathlib import Path
+planned, signed = [plistlib.loads(Path(f).read_bytes()) for f in sys.argv[1:]]
+if signed != planned:
+    raise SystemExit("Signed network entitlements differ from request")
+PY
+done
 verify "$app/Contents/PlugIns/BetterMacWidget.appex"
 framework="$app/Contents/Frameworks/Sparkle.framework"
 verify "$framework"
