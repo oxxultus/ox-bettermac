@@ -6,22 +6,19 @@
     <description>BetterMac for Apple Silicon</description>
     <sparkle:bundleIdentifier>com.bettermac.app</sparkle:bundleIdentifier>
     <item>
-      <title>BetterMac 0.8.1</title>
-      <description><![CDATA[노치가 두 번 내려오는 듯한 움직임과 눈을 눌러도 펼쳐지지 않던 문제를 수정했습니다.
-
-네트워크 및 VPN에서 유선·Wi-Fi 상태와 속도 측정, VPN 프로필을 함께 볼 수 있습니다. 노치에서는 최근 VPN에 바로 다시 연결하고, ∨로 목록을 아래로 펼쳐 각 연결을 켜거나 끌 수 있습니다.
-
-WireGuard 키체인 오류(-34018)로 저장에 실패했다면 업데이트 후 원본 .conf 파일을 다시 가져오세요. 확장 승인이 필요하면 네트워크 및 VPN을 열 때 안내합니다.]]></description>
-      <pubDate>Mon, 28 Dec 2026 12:21:42 +0000</pubDate>
-      <sparkle:version>39</sparkle:version>
-      <sparkle:shortVersionString>0.8.1</sparkle:shortVersionString>
+      <title>BetterMac 0.8.2</title>
+      <description><![CDATA[<p>노치에 2초간 머무르거나 눈을 클릭하면 빠른 제어가 펼쳐집니다. 1단에서는 작동 중인 배터리와 팬, VPN 연결 수, 잠자기 방지를 확인할 수 있습니다.</p>
+<p>터빈 다음의 VPN 카드를 클릭하면 마지막으로 연결한 VPN을 켜거나 끕니다. 아래쪽에 잠시 머물면 프로필과 설정이 열립니다. 연결된 프로필 간에 대역이 겹치면 2단에 경고를 표시합니다.</p>]]></description>
+      <pubDate>Mon, 28 Dec 2026 12:58:03 +0000</pubDate>
+      <sparkle:version>40</sparkle:version>
+      <sparkle:shortVersionString>0.8.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.1/BetterMac-0.8.1-arm64.dmg"
-                 sparkle:edSignature="N3hiKRKglTJ6RNZF4Kk8SVP04a/rqFWXQiMzZKNbao0llRBiw0Pnef4f7o6gMx5Bjnvoa8ztq5xp+JS5MzxbCQ==" length="48444992" type="application/octet-stream"/>
+      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.2/BetterMac-0.8.2-arm64.dmg"
+                 sparkle:edSignature="uwzuNWoS2uDHgzxq7OCLjMGSe9AHIXtkTnwEPwMBjOw+5fEJMbrKefftw/IepG42ZM8P5qr1aI0T8xpnGRN6Bw==" length="48529565" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: k22mz9b9eGN5nV1n3GcL4p4ppGc7ziQPTG4NtcZ0zCC4YxW9KWO/qIaW6RgEmvrT6GrgpkKmZgiq1ulUdfm3BA==
-length: 1599
+edSignature: TRntgfpK43dQzJ04+dKoWuf5u39PAFNjb8zIUu91E+LiqK4YCsrhE73/GajWNO7MrHhGWKc9Ywl073c6rzyQAA==
+length: 1481
 -->
