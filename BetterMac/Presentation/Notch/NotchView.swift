@@ -1,4 +1,5 @@
 import SwiftUI
+import VPNKit
 
 struct NotchView: View {
     @ObservedObject var controller: NotchController
@@ -21,8 +22,13 @@ struct NotchView: View {
         return .awake
     }
 
+    private var watchVPN: Bool {
+        (controller.mode == .glance || controller.mode == .tools) && controller.grid.features.contains(.network)
+    }
+
     var body: some View {
         quickPanel
+            .task(id: watchVPN) { if watchVPN { await VPNView.monitorNotch() } }
             .allowsHitTesting(!controller.retracting)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environmentObject(model)
@@ -71,10 +77,14 @@ struct NotchView: View {
                 NotchGrip { controller.close() }
             }
         }
-        .offset(y: controller.retracting && !reduceMotion ? -controller.topInset : 0)
+        .overlay(alignment: .bottom) {
+            if controller.mode == .glance {
+                Capsule().fill(.secondary).frame(width: 26, height: 3).padding(.bottom, 8)
+            }
+        }
         .background { NotchGlass(enabled: look.glass && !resting, scheme: scheme, radius: resting ? 8 : 26) }
         .overlay {
-            scheme.notchSurface.opacity(controller.retracting || resting ? 1 : 0)
+            scheme.notchSurface.opacity(resting ? 1 : 0)
                 .animation(reduceMotion || resting ? nil : NotchMotion.hover, value: controller.retracting)
                 .allowsHitTesting(false)
         }
@@ -97,21 +107,21 @@ struct NotchView: View {
 
     private func outline(border: Bool = false) -> some View {
         let collapsed = controller.retracting || controller.mode == .resting
-        // One top-anchored reveal for the glass, the face and both labels. Never
-        // slide the entire glass surface while the eyes are tracking the pointer.
-        let opening = !collapsed && controller.mode != revealed && !reduceMotion
-        let size: CGSize = if opening && controller.mode == .glance {
-            controller.restingSize
-        } else if opening && controller.mode == .tools {
-            controller.glanceSize
-        } else {
-            controller.visibleSize
-        }
-        return NotchReveal(visibleHeight: size.height, radius: collapsed ? 8 : 26,
-                           visibleWidth: size.width, border: border)
-            .animation(reduceMotion || collapsed ? nil : NotchMotion.reveal, value: controller.toolsHeight)
+        // Keep the destination size across modes. Interpolating the window size
+        // as well as the aperture would make both axes move at the same time.
+        let tools = controller.mode == .tools
+        let drop = controller.mode == .drop
+        let height = tools ? (controller.retracting ? controller.toolsHeight : controller.visibleSize.height)
+                           : controller.tileHeight
+        let progress: CGFloat = collapsed ? 0 : (controller.mode == .glance ? NotchReveal.glanceStop : 1)
+        return NotchReveal(visibleHeight: drop ? controller.dropSize.height : height,
+                           radius: collapsed ? 8 : (tools ? 18 : 24),
+                           visibleWidth: drop ? controller.dropSize.width : controller.grid.width,
+                           border: border, aperture: progress, rest: controller.restingSize,
+                           glance: controller.glanceSize)
             .animation(reduceMotion || collapsed ? nil :
-                (controller.mode == .glance ? NotchMotion.hover : NotchMotion.reveal), value: opening)
+                (tools ? NotchMotion.openTools : NotchMotion.hover), value: controller.mode)
+            .animation(reduceMotion || collapsed || !tools ? nil : NotchMotion.reveal, value: controller.toolsHeight)
     }
 
     @ViewBuilder private var face: some View {
@@ -124,30 +134,74 @@ struct NotchView: View {
         ZStack {
             if controller.mode == .tools {
                 Button { controller.open(.overview) } label: {
-                    face.frame(width: 100, height: 42).contentShape(Rectangle())
+                    face.offset(y: -5).frame(width: 100, height: 42).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel("BetterMac 개요 열기").help("BetterMac 개요 열기")
             } else { face }
             if controller.mode == .tools {
                 HStack(spacing: 8) {
                     action("slider.horizontal.3", "모양과 노치") { controller.open(.appearance) }
+                    if watchVPN {
+                        VPNStatus { count, _ in
+                            if count > 0 {
+                                Button(action: controller.showVPNList) {
+                                    Label("VPN \(count)개 연결", systemImage: "checkmark.shield.fill")
+                                }
+                                .buttonStyle(.plain).foregroundStyle(scheme.notchTint(.mint))
+                                .help("VPN 프로필과 설정 열기")
+                            }
+                        }
+                    }
                     Spacer()
+                    if watchVPN {
+                        VPNStatus { _, conflicts in
+                            if conflicts > 0 {
+                                Button(action: controller.showVPNList) {
+                                    Label("대역 겹침 \(conflicts)건", systemImage: "exclamationmark.triangle")
+                                        .padding(.horizontal, 7).padding(.vertical, 5)
+                                        .background(.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
+                                }
+                                .buttonStyle(.plain).foregroundStyle(scheme.notchTint(.orange))
+                                .help("겹치는 VPN과 대역 확인")
+                            }
+                        }
+                    }
                     action(controller.pinned ? "pin.fill" : "pin", controller.pinned ? "고정 해제" : "노치 고정") {
                         controller.pinned.toggle()
                     }
                     action("xmark", "노치 접기") { controller.close() }
-                }
+                }.font(.system(size: 12, weight: .medium)).lineLimit(1)
             } else if controller.mode == .glance {
-                HStack {
-                    if controller.grid.features.contains(.battery), model.batteryPowerState != .unknown {
-                        Label("\(model.batteryLevel)%", systemImage: "battery.75percent")
+                HStack(spacing: 14) {
+                    if controller.grid.features.contains(.battery), model.batteryPowerState != .unknown,
+                       (model.isProtectionActive && model.chargeEnforcementAvailable) || model.isBatteryCharging {
+                        Image(systemName: "battery.75percent")
                             .foregroundStyle(scheme.notchTint(model.batteryPowerState.color))
+                            .accessibilityLabel("배터리 \(model.batteryLevel)% \(model.batteryPowerStatus)")
                     }
-                    Spacer()
-                    if controller.grid.features.contains(.turbine), let rpm = model.fans.map(\.currentRPM).max() {
-                        Label(rpm.formatted(), systemImage: "fan")
+                    if controller.grid.features.contains(.turbine), model.fanHelperResponsive,
+                       let rpm = model.fans.map(\.currentRPM).max(), rpm > 0 {
+                        Image(systemName: "fan").foregroundStyle(scheme.notchTint(.teal))
+                            .accessibilityLabel("터빈 \(rpm) RPM")
                     }
-                    if controller.grid.features.contains(.caffeine) && model.preventSleep { Image(systemName: "cup.and.saucer.fill") }
-                }.font(.callout.weight(.medium)).monospacedDigit().foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    if watchVPN {
+                        VPNStatus { count, _ in
+                            if count > 0 {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "checkmark.shield.fill")
+                                    Text("\(count)").font(.callout.bold()).monospacedDigit()
+                                }
+                                .foregroundStyle(scheme.notchTint(.mint))
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("VPN \(count)개 연결")
+                            }
+                        }
+                    }
+                    if controller.grid.features.contains(.caffeine), model.preventSleep {
+                        Image(systemName: "cup.and.saucer.fill").foregroundStyle(scheme.notchTint(.indigo))
+                            .accessibilityLabel("잠자기 방지 작동 중")
+                    }
+                }.font(.system(size: 16, weight: .medium))
             }
         }
     }
@@ -180,10 +234,19 @@ struct NotchView: View {
     private func tile(_ feature: Feature, index: Int) -> some View {
         let active = controller.selected == feature && controller.folding != .controls
         let waiting = revealed != .tools && !reduceMotion
-        return Button { controller.pressTile(feature) } label: {
-            NotchTile(feature: feature, conversion: conversion, selected: active)
+        return Group {
+            if feature == .network {
+                VPNQuickTile(selected: active, showList: controller.showVPNList,
+                             closeList: { controller.pressTile(.network) },
+                             openApp: { controller.open(.network) })
+            } else {
+                Button { controller.pressTile(feature) } label: {
+                    NotchTile(feature: feature, conversion: conversion, selected: active)
+                }
+                .buttonStyle(NotchTileStyle())
+                .accessibilityHint(active ? "조작 패널 접기" : "조작 패널 펼치기")
+            }
         }
-        .buttonStyle(NotchTileStyle())
         .overlay(alignment: .bottom) {
             if active {
                 Capsule().fill(tint).frame(width: 34, height: 3)
@@ -196,7 +259,6 @@ struct NotchView: View {
         .offset(y: waiting ? -9 : 0)
         .opacity(waiting ? 0 : 1)
         .animation(waiting || reduceMotion ? nil : NotchMotion.reveal.delay(NotchMotion.delay(for: index)), value: waiting)
-        .accessibilityHint(active ? "조작 패널 접기" : "조작 패널 펼치기")
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
@@ -212,7 +274,15 @@ struct NotchView: View {
         case .turbine: TurbineQuickControl(model: model, compact: compact)
         case .caffeine: SummaryTimerCard(model: model, compact: compact)
         case .display: SummaryBrightnessCard(model: model, compact: compact)
-        case .network: SummaryNetworkCard(model: model, compact: compact)
+        case .network:
+            ScrollView {
+                VPNQuickControls { controller.open(.network) }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controller.fitVPNList($0) }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: controller.vpnHeight)
+            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
         case .translation:
             if #available(macOS 15, *) {
                 TranslationControls(translation: model.translation, surface: .notch)

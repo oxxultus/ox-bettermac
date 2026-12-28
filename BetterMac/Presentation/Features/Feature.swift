@@ -4,9 +4,9 @@ enum Feature: String, CaseIterable, Identifiable {
     case overview
     case battery
     case turbine
+    case network
     case caffeine
     case display
-    case network
     case conversion
     case translation
     case appearance
@@ -32,6 +32,7 @@ enum Feature: String, CaseIterable, Identifiable {
     var quickTitle: String {
         switch self {
         case .battery: "배터리"
+        case .network: "VPN"
         case .caffeine: "잠자기 방지"
         case .display: "밝기"
         default: title
@@ -44,7 +45,7 @@ enum Feature: String, CaseIterable, Identifiable {
         case .battery: "battery.75percent"
         case .display: "display"
         case .turbine: "fan"
-        case .network: "waveform.path.ecg"
+        case .network: "lock.shield"
         case .caffeine: "cup.and.saucer"
         case .conversion: "doc.badge.arrow.up"
         case .translation: "character.bubble"

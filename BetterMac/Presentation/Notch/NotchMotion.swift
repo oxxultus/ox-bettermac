@@ -1,13 +1,35 @@
 import SwiftUI
 
+/// Ignore duplicate tracking events. A real exit, click or file drop invalidates the wait.
+@MainActor
+final class NotchDwell {
+    private var pending: Task<Void, Never>?
+
+    func begin(after delay: Duration = .seconds(2), _ expand: @escaping @MainActor () -> Void) {
+        guard pending == nil else { return }
+        pending = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.pending = nil
+            expand()
+        }
+    }
+
+    func cancel() {
+        pending?.cancel()
+        pending = nil
+    }
+}
+
 enum NotchMotion {
+    static let openTools = Animation.linear(duration: 0.26)
     static let settle = Animation.spring(duration: 0.29, bounce: 0.22)
     static let reveal = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)
     static let hover = Animation.easeOut(duration: 0.12)
 
     static func fold(full: Bool, glance: Bool) -> Animation {
-        let duration = full && !glance ? 0.23 : 0.17
-        return .timingCurve(0.32, 0.04, 0.22, 1, duration: duration)
+        if full && !glance { return .linear(duration: 0.28) }
+        return .timingCurve(0.32, 0.04, 0.22, 1, duration: 0.17)
     }
 
     static func delay(for index: Int) -> TimeInterval {

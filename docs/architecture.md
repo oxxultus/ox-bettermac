@@ -62,9 +62,13 @@ BetterMac/Composition        화면, 실행 로직, 구현체를 조립
 
 [첫 실행 안내](../BetterMac/Presentation/Settings/SetupGuide.swift)는 [기존 설정](../BetterMac/Adapters/Preferences/SetupPreferences.swift)을 먼저 확인합니다. 신규 사용자의 경우 설정 완료 시점에 선택을 저장하고 서비스와 헬퍼 등록을 시작합니다. [노치](../BetterMac/Presentation/Notch)는 화면 상단의 작은 패널에서 포인터와 파일 놓기를 처리합니다. 빠른 제어는 활성화된 기능에서 사용자가 숨긴 항목을 제외합니다. 표시 순서와 숨김 상태는 `NotchOrder`와 `NotchHidden`에 저장하고 과거의 `MenuBarItems`와 `MenuBarCardWidths`는 수정하지 않습니다. 미리보기와 실제 노치는 [NotchTile](../BetterMac/Presentation/Notch/NotchTile.swift)을 공유합니다. [세부 제어](../BetterMac/Presentation/Notch/Controls/NotchDisclosure.swift)는 포인터가 머물거나 사용자가 버튼을 누르면 펼쳐집니다. 노치를 끄면 Dock에 앱을 표시하고 노치를 다시 켜면 기존 Dock 설정을 복원합니다.
 
-## 텍스트 번역
+## 노치 열기와 접기
 
-노치 접기는 [NotchController](../BetterMac/Presentation/Notch/NotchController.swift)의 `animateFold`에서 세부 설정, 조작부, 전체 패널로 구분합니다. [NotchReveal](../BetterMac/Presentation/Notch/NotchReveal.swift)은 상단 중앙을 기준으로 보이는 영역만 줄입니다. 창 크기가 갑자기 바뀌면 `finishFold`에 중단점을 두고, 다시 열기 전의 완료 콜백이 무시되는지 확인합니다. 동작 줄이기를 켜면 애니메이션 없이 상태를 전환합니다.
+[NotchDwell](../BetterMac/Presentation/Notch/NotchMotion.swift)은 1단에 2초간 머물면 포커스를 바꾸지 않고 2단을 엽니다. 클릭은 즉시 열고 이탈·클릭·파일 드래그는 대기를 취소합니다. 1단은 숨김 상태를 존중하며 충전 관리 또는 충전 중인 배터리, 양수 RPM, VPN 연결 수와 잠자기 방지 상태를 아이콘으로 표시합니다. 2단은 터빈 뒤로 VPN을 한 번만 이동합니다. 이후 편집 결과는 그대로 유지합니다.
+
+노치 접기는 [NotchController](../BetterMac/Presentation/Notch/NotchController.swift)의 `animateFold`에서 세부 설정, 조작부, 전체 패널로 구분합니다. [NotchReveal](../BetterMac/Presentation/Notch/NotchReveal.swift)은 상단 중앙을 고정하고 열 때 가로와 세로 순으로, 닫을 때 역순으로 마스크를 변경합니다. 창 크기가 갑자기 바뀌면 `finishFold`에 중단점을 두고, 다시 열기 전의 완료 콜백이 무시되는지 확인합니다. 동작 줄이기를 켜면 애니메이션 없이 상태를 전환합니다.
+
+## 텍스트 번역
 
 macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Views/TranslationView.swift)과 노치가 [TextTranslation](../BetterMac/Presentation/Features/Translation/State/TextTranslation.swift) 하나를 공유합니다. 서비스 메뉴는 [Info.plist](../BetterMac/Info.plist)의 `NSServices`와 [AppDelegate.translateSelection](../BetterMac/Composition/BetterMacApp.swift)에서 연결합니다. 원문과 결과는 메모리에만 보관합니다.
 
@@ -96,7 +100,7 @@ macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Vi
 [네트워크 화면](../BetterMac/Presentation/Features/Network/Views/NetworkView.swift)은 유선·Wi-Fi 상태와 속도 측정, VPN 프로필을 함께 보여 줍니다. 속도 측정은 macOS의 현재 경로를 따르므로 분할 터널에서는 측정 대상이 VPN을 거치지 않을 수 있습니다. 네트워크 기능을 끄면 해당 화면과 주기적인 상태 조회가 사라집니다. 기존 연결을 자동으로 해제하지 않습니다.
 
 - [VPNKit](../VPN/App/Workspace.swift)은 네트워크 화면과 [노치의 VPN 목록](../VPN/App/QuickControls.swift)이 상태 모델을 공유합니다. 네트워크 화면을 열 때마다 WireGuard 확장 승인을 확인합니다. ‘나중에’를 선택하면 다음에 화면을 열 때까지 자동 안내를 보류합니다. 노치의 펼침과 상태 조회만으로 연결하거나 확장을 등록하지 않습니다. [모델](../VPN/App/Model.swift)에서 프로필 저장, 연결 요청, OS가 보고한 상태를 따로 확인하세요.
-- 노치의 최근 연결 버튼은 연결 성공을 확인한 프로필의 식별자 하나를 사용합니다. 다른 WireGuard 프로필이 사용 중이면 차단하고, 사용 중인 경로와 겹치면 상세 화면에서 확인하도록 합니다. VPN 목록에서 개별 연결을 제어하는 동안 인터넷 속도 측정도 가능합니다.
+- 1단과 2단을 오갈 때 같은 상태 조회 작업을 유지하며 노치를 닫으면 중단합니다. VPN 카드 본체는 연결 성공을 확인한 프로필의 식별자 하나를 사용합니다. 다른 WireGuard 프로필이 사용 중이면 차단하고, 사용 중인 경로와 겹치면 상세 화면에서 확인하도록 합니다. 카드 하단에 260ms 머물거나 아래 방향키를 누르면 프로필별 조작부가 열립니다. 연결된 프로필만 집계하며 대역 경고도 활성 경로끼리 비교합니다. 속도 측정은 별도로 아래에서 펼칩니다.
 - [WireGuard 어댑터](../VPN/App/VPN.swift)는 BetterMac 터널 ID만 대상으로 삼습니다. [키체인](../VPN/App/Vault.swift)에 저장한 설정은 연결 시 메모리로 전달합니다. 배포 서명에서 메인 앱의 전용 키체인 그룹을 지정하고 프로비저닝 프로파일의 허용 범위를 검사합니다. [시스템 확장](../VPN/Tunnel/PacketTunnelProvider.swift)은 앱 번들에 포함되며 Rust [구성 분석](../VPN/crates/core)과 [BoringTun 연동](../VPN/crates/runtime)을 사용합니다.
 - L2TP/IPsec은 [macOS 네트워크 서비스](../VPN/App/MacL2TP.swift)가 제어합니다. [프로필 삭제 서비스](../VPN/ProfileAgent)는 현재 사용자와 양쪽 서명을 확인합니다. BetterMac에서 만든 연결 해제 상태의 프로필만 재검사 후 삭제합니다. Tailscale은 [서명 확인을 거친 로컬 앱](../VPN/App/Mesh.swift)에 요청합니다.
 - 검증에는 `bash scripts/verify-vpn.sh --screenshots`를 사용합니다. 테스트 프로필과 메모리 내 패킷만 사용합니다. 실제 확장 승인, 원격 서버 연결, 기기 관리의 프로필 설치와 삭제는 별도 검증 대상입니다.

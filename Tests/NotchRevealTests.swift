@@ -29,6 +29,33 @@ struct NotchRevealTests {
         precondition(!NotchMotion.shouldClose(CGSize(width: 0, height: -32)))
         precondition(!NotchMotion.shouldClose(CGSize(width: 90, height: -40)))
         precondition(!NotchMotion.shouldClose(CGSize(width: 0, height: 90)))
+        let rest = CGSize(width: 140, height: 5)
+        let glance = CGSize(width: 300, height: 78)
+        let tools = CGSize(width: 888, height: 560)
+        func sizeAt(_ x: CGFloat) -> CGSize {
+            NotchReveal.opening(x, rest: rest, glance: glance, tools: tools)
+        }
+        precondition(sizeAt(0) == rest && sizeAt(NotchReveal.glanceStop) == glance && sizeAt(1) == tools)
+        precondition(sizeAt(0.5) == CGSize(width: tools.width, height: glance.height))
+        for step in 1...100 {
+            let before = sizeAt(CGFloat(step - 1) / 100)
+            let after = sizeAt(CGFloat(step) / 100)
+            precondition(before.width <= after.width && before.height <= after.height)
+            precondition(step > 50 || step < 20 || after.height == glance.height)
+            precondition(step < 50 || after.width == tools.width)
+        }
+
+        let dwell = NotchDwell()
+        var triggers = 0
+        dwell.begin { triggers += 1 }
+        try await Task.sleep(for: .milliseconds(80))
+        dwell.cancel()
+        dwell.begin { triggers += 1 }
+        dwell.begin(after: .milliseconds(1)) { triggers += 100 }
+        try await Task.sleep(for: .milliseconds(1800))
+        precondition(triggers == 0, "Hover opened too soon")
+        try await Task.sleep(for: .milliseconds(400))
+        precondition(triggers == 1, "An interrupted dwell survived or expansion was lost")
         _ = NSApplication.shared
         let size = PanelSize()
         let host = NSHostingView(rootView: TestPanel(size: size))

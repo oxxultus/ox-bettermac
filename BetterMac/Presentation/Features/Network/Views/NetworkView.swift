@@ -7,13 +7,31 @@ struct NetworkView: View {
     @State private var confirmClearHistory = false
     @State private var showConnections = false
     @State private var showHistory = false
+    @State private var showSpeed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            speedTest
             VPNView(windowRequest: model.windowRequest)
+            Divider()
+            DisclosureGroup(isExpanded: $showSpeed) {
+                speedTest.padding(.top, 12)
+            } label: {
+                HStack(spacing: 10) {
+                    Label("네트워크 및 속도 측정", systemImage: "speedometer").font(.headline)
+                    Spacer()
+                    Text(model.isTestingSpeed ? "\(model.speedTestPhase) 측정 중" :
+                        model.ethernetConnected ? "유선 연결됨" : model.wifiConnected ? "Wi-Fi 연결됨" : "연결 안 됨")
+                        .foregroundStyle(.secondary).font(.callout)
+                    if model.isTestingSpeed && !showSpeed {
+                        Button("취소") { model.cancelSpeedTest() }.controlSize(.small)
+                    }
+                }.padding(.vertical, 6)
+            }
         }
-        .onAppear { model.requestNetworkRefresh() }
+        .onAppear {
+            model.requestNetworkRefresh()
+            if model.isTestingSpeed { showSpeed = true }
+        }
     }
 
     private var speedTest: some View {

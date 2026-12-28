@@ -1,4 +1,3 @@
-import VPNKit
 import SwiftUI
 
 struct SummaryTimerCard: View {
@@ -76,7 +75,6 @@ struct SummaryTimerCard: View {
 }
 
 struct SummaryNetworkCard: View {
-    @EnvironmentObject private var controller: NotchController
     @ObservedObject var model: AppModel
     let compact: Bool
 
@@ -88,13 +86,10 @@ struct SummaryNetworkCard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                SummaryHeading(feature: .network, title: Feature.network.title, color: .blue)
-                Spacer(minLength: 0)
-                VPNQuickControls(expanded: false, showList: {
-                    controller.setExpanded(true)
-                }, openApp: {
-                    controller.open(.network)
-                })
+                Label("실시간 전송량", systemImage: "waveform.path.ecg").font(.headline)
+                Spacer()
+                Text(model.ethernetConnected ? "유선 연결됨" : model.wifiConnected ? "Wi-Fi 연결됨" : "연결 안 됨")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: compact ? 12 : 24) {
                 metric("실시간 수신 · Mbps", value: model.liveDownloadMbps, symbol: "arrow.down.left", color: .blue, key: \.received)

@@ -28,7 +28,10 @@ struct Workspace: View {
             .buttonStyle(.plain)
         }
         Spacer()
-        if m.refreshing { ProgressView().controlSize(.small) }
+        if m.screen == .home {
+          Button { m.beginAddition() } label: { Label("프로필 추가", systemImage: "plus") }
+            .fixedSize()
+        }
         Glyph("arrow.clockwise", "새로 고침") { m.refreshWorkspace() }.disabled(m.refreshing)
         Menu {
           Button("대역 비교") { m.screen = .ranges }

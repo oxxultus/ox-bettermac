@@ -1,6 +1,7 @@
 import Foundation
 
 struct QuickAccess: Equatable {
+    private static let vpnPlacement = "NotchVPNPlacementV1"
     private(set) var order: [Feature]
     var hidden: Set<Feature>
     var visible: [Feature] { order.filter { !hidden.contains($0) } }
@@ -10,10 +11,21 @@ struct QuickAccess: Equatable {
         var seen = Set<Feature>()
         order = (saved + Feature.configurable).filter { $0.canDisable && seen.insert($0).inserted }
         hidden = Set((defaults.stringArray(forKey: "NotchHidden") ?? []).compactMap(Feature.init))
+        // Migrate once. Subsequent moves, even away from Turbine, are deliberate.
+        if !saved.isEmpty, !defaults.bool(forKey: Self.vpnPlacement) {
+            order.removeAll { $0 == .network }
+            if let index = order.firstIndex(of: .turbine) { order.insert(.network, at: index + 1) }
+            saveOrder(to: defaults)
+        }
+    }
+
+    private func saveOrder(to defaults: UserDefaults) {
+        defaults.set(true, forKey: Self.vpnPlacement)
+        defaults.set(order.map(\.rawValue), forKey: "NotchOrder")
     }
 
     func save(to defaults: UserDefaults) {
-        defaults.set(order.map(\.rawValue), forKey: "NotchOrder")
+        saveOrder(to: defaults)
         defaults.set(hidden.map(\.rawValue).sorted(), forKey: "NotchHidden")
     }
 

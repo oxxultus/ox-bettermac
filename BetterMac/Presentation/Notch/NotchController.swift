@@ -39,6 +39,8 @@ final class NotchController: ObservableObject {
     @Published private(set) var selected: Feature? {
         didSet { if oldValue != selected { folding = nil; detailHeight = 0; measuredHeight = 0 } }
     }
+    @Published private(set) var vpnHeight: CGFloat = 158
+    private var vpnContentHeight: CGFloat = 158
     @Published private(set) var detailHeight: CGFloat = 0
     private var measuredHeight: CGFloat = 0
     var expanded: Bool { detailHeight > 0 }
@@ -46,6 +48,7 @@ final class NotchController: ObservableObject {
     private var outsideClick: Any?
     private let panel = NotchPanel()
     private var subscriptions = Set<AnyCancellable>()
+    private let glanceDwell = NotchDwell()
     private var dismissal: Task<Void, Never>?
     private let model: AppModel
     private let look: MacLook
@@ -159,6 +162,19 @@ final class NotchController: ObservableObject {
         reposition()
     }
 
+    func showVPNList() {
+        guard grid.features.contains(.network), mode == .tools else { return }
+        if selected != .network { pressTile(.network) }
+        else if folding == .controls { animateFold(nil) }
+        if expanded { setExpanded(false) }
+    }
+
+    func fitVPNList(_ height: CGFloat) {
+        guard selected == .network, folding == nil, height > 0, vpnContentHeight != ceil(height) else { return }
+        vpnContentHeight = ceil(height)
+        reposition()
+    }
+
     func setExpanded(_ open: Bool) {
         guard mode == .tools, selected != nil, !retracting, expanded != open else { return }
         folding = nil
@@ -191,14 +207,15 @@ final class NotchController: ObservableObject {
         }
     }
 
-    func show(_ next: Mode) {
+    func show(_ next: Mode, focus: Bool = true) {
+        glanceDwell.cancel()
         dismissal?.cancel()
         guard layersVisible else { return }
         if folding != nil { folding = nil }
         if next == .resting { selected = nil; pinned = false }
         mode = next
         reposition()
-        if next == .tools { panel.makeKey() }
+        if next == .tools && focus { panel.makeKey() }
     }
 
     private func reposition() {
@@ -207,6 +224,7 @@ final class NotchController: ObservableObject {
             eyes.stop()
             watchOutsideClicks(false)
             panel.orderOut(nil)
+            glanceDwell.cancel()
             dismissal?.cancel()
             folding = nil
             selected = nil
@@ -235,7 +253,17 @@ final class NotchController: ObservableObject {
         case .glance: width = glanceSize.width; height = glanceSize.height
         case .tools:
             width = grid.width
-            let extra: CGFloat = selected == .conversion ? (model.conversion.message == nil ? 176 : 220) : 176
+            let extra: CGFloat
+            switch selected {
+            case .network:
+                // Keep the list and the secondary controls separately scrollable on short displays.
+                let available = screen.frame.maxY - screen.visibleFrame.minY - tileHeight - 34
+                let height = min(vpnContentHeight, max(96, min(358, floor(available * 0.59))))
+                if height != vpnHeight { vpnHeight = height }
+                extra = height
+            case .conversion: extra = model.conversion.message == nil ? 176 : 220
+            default: extra = 176
+            }
             let base = tileHeight + (selected == nil ? 0 : 22 + extra)
             let room = max(64, screen.frame.maxY - screen.visibleFrame.minY - base - 12)
             let target = min(measuredHeight, room)
@@ -248,7 +276,7 @@ final class NotchController: ObservableObject {
         let frame = NSRect(x: (screen.frame.midX - w / 2).rounded(), y: screen.frame.maxY - height, width: w, height: height)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         if look.eyes, mode != .resting, !model.conversion.isPicking, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            eyes.track(origin: CGPoint(x: frame.midX, y: frame.maxY - inset - (mode == .tools ? 26 : 21)))
+            eyes.track(origin: CGPoint(x: frame.midX, y: frame.maxY - inset - 21))
         } else {
             eyes.stop()
         }
@@ -259,6 +287,13 @@ final class NotchController: ObservableObject {
         dismissal?.cancel()
         if retracting { animateFold(nil) }
         if mode == .resting { show(.glance) }
+        guard mode == .glance else { return }
+        glanceDwell.begin { [weak self] in
+            guard let self, self.mode == .glance, !self.retracting,
+                  self.panel.frame.insetBy(dx: -0.5, dy: -0.5).contains(NSEvent.mouseLocation) else { return }
+            // Passive hover must not steal keyboard focus from the user's current app.
+            self.show(.tools, focus: false)
+        }
     }
 
     private var canRetract: Bool {
@@ -266,6 +301,7 @@ final class NotchController: ObservableObject {
     }
 
     func exited() {
+        glanceDwell.cancel()
         guard !retracting else { return }
         dismissal?.cancel()
         guard canRetract else { return }
@@ -277,6 +313,7 @@ final class NotchController: ObservableObject {
     }
 
     func close() {
+        glanceDwell.cancel()
         guard mode != .resting, !retracting else { return }
         dismissal?.cancel()
         if mode == .drop || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {

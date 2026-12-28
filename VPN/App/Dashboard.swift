@@ -5,35 +5,20 @@ struct Dashboard: View {
   @State private var onlineOnly = false
 
   var body: some View {
-    let items = m.catalog.filter { !m.isReadingMesh || $0.id != .tailscale }.sorted {
-      $0.online && !$1.online
-    }
-    let active = items.filter(\.online)
+    let items = m.quickProfiles
     let filtered = Set(m.sidebarProfiles.map(\.id))
     let searching = !m.filter.isEmpty || m.favoritesOnly
-    let visible = (onlineOnly ? active : items).filter { filtered.contains($0.id) }
-    VStack(alignment: .leading, spacing: 24) {
+    let visible = items.filter { filtered.contains($0.id) && (!onlineOnly || $0.online) }
+    VStack(alignment: .leading, spacing: 14) {
       HStack {
         TextField("이름 또는 VPN 유형 검색", text: $m.filter).textFieldStyle(.roundedBorder)
         Toggle(isOn: $m.favoritesOnly) {
           Label("즐겨찾기만", systemImage: m.favoritesOnly ? "star.fill" : "star")
         }.toggleStyle(.button).labelStyle(.iconOnly).help("즐겨찾기만 보기")
-        Spacer()
-        Action("프로필 추가", "plus") { m.beginAddition() }
-      }
-      if m.isReadingProfiles {
-        LoadingSkeleton(.metrics)
-      } else {
-        HStack(spacing: 0) {
-          metric("전체 프로필", items.count, "square.3.layers.3d", .vpn) { onlineOnly = false }
-          Divider().frame(height: 56)
-          metric("연결됨", active.count, "checkmark.circle", .online) { onlineOnly = true }
-          Divider().frame(height: 56)
-          metric(
-            "대역 겹침", m.report.compared < 2 ? nil : m.report.count, "circle.lefthalf.filled",
-            m.report.count > 0 ? .overlap : .secondary, link: true
-          ) { m.screen = .ranges }
-        }.panel()
+        Picker("표시할 프로필", selection: $onlineOnly) {
+          Text("전체 \(items.count)").tag(false)
+          Text("연결 \(m.activeCount)").tag(true)
+        }.pickerStyle(.segmented).labelsHidden().fixedSize()
       }
       if case .failed = m.l2tp {
         HStack {
@@ -42,89 +27,57 @@ struct Dashboard: View {
           Button("다시 시도") { Task { await m.refreshL2TP() } }
         }.foregroundStyle(.secondary)
       }
-      VStack(spacing: 16) {
-        HStack {
-          Text(onlineOnly ? "연결된 프로필" : "내 프로필").heading()
-          Spacer()
-          if onlineOnly {
-            Button("전체 보기") { onlineOnly = false }.buttonStyle(.link)
+      ActiveRoutes(m: m, openApp: {})
+      if m.isReadingProfiles && visible.isEmpty {
+        LoadingSkeleton(.profiles)
+      } else if visible.isEmpty {
+        VStack(spacing: 10) {
+          if onlineOnly || searching {
+            Text(searching ? "검색 조건에 맞는 프로필이 없습니다." : "현재 연결된 프로필이 없어요.")
+            Button("전체 보기") { onlineOnly = false; m.favoritesOnly = false; m.filter = "" }
           } else {
-            Text("연결된 프로필 우선").font(.ui(size: 13)).foregroundStyle(.secondary)
+            Image(systemName: "shield").font(.title2)
+            Text("프로필 추가에서 WireGuard 설정 파일을 가져오거나 L2TP/IPsec 정보를 입력하세요.")
+              .multilineTextAlignment(.center)
           }
-        }
-        if m.isReadingProfiles && visible.isEmpty {
-          LoadingSkeleton(.profiles)
-        } else if visible.isEmpty {
-          Text(searching ? "검색 조건에 맞는 프로필이 없습니다." : "현재 연결된 프로필이 없어요.").foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, minHeight: 128).panel()
-        } else {
-          LazyVStack(spacing: 0) {
-            ForEach(visible) { item in
-              if item.id != visible.first?.id {
-                Divider().padding(.leading, 82).padding(.trailing, 22)
-              }
-              profile(item)
+        }.foregroundStyle(.secondary).padding(16).frame(maxWidth: .infinity, minHeight: 128).panel()
+      } else {
+        LazyVStack(spacing: 0) {
+          ForEach(visible) { item in
+            if item.id != visible.first?.id {
+              Divider().padding(.leading, 68).padding(.trailing, 14)
             }
-            if m.isReadingProfiles { LoadingSkeleton(.pendingRow) }
-          }.padding(.vertical, 6).panel()
-        }
-      }
-      if !m.isReadingProfiles && m.profiles.isEmpty && m.l2tp.items.isEmpty {
-        Text("프로필 추가에서 WireGuard 설정 파일을 가져오거나 L2TP/IPsec 정보를 입력하세요.")
-          .foregroundStyle(.secondary).font(.ui(size: 13))
+            profile(item)
+          }
+          if m.isReadingProfiles { LoadingSkeleton(.pendingRow) }
+        }.padding(.vertical, 5).panel()
       }
     }.revealWhenLoaded(m.isReadingProfiles)
   }
 
-  private func metric(
-    _ label: String, _ value: Int?, _ icon: String, _ color: Color, link: Bool = false,
-    action: @escaping () -> Void
-  ) -> some View {
-    Button(action: action) {
-      HStack {
-        VStack(alignment: .leading, spacing: 9) {
-          HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 15)).foregroundStyle(color)
-            Text(label).font(.ui(size: 13, weight: .medium)).foregroundStyle(.secondary)
-          }
-          Text(value.map(String.init) ?? "—").font(.ui(size: 26, weight: .semibold))
-            .foregroundStyle(color)
-            .monospacedDigit()
-        }
-        Spacer()
-        if link { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
-      }.padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 104).modifier(Hover())
-    }.buttonStyle(.plain).accessibilityLabel(label + (value.map { " \($0)개" } ?? " 비교할 대역 부족"))
-  }
-
   private func profile(_ item: ProfileSummary) -> some View {
-    let secondary =
-      item.id == .tailscale
-      ? (item.online ? "기기 \(m.mesh.value?.peers.filter(\.online).count ?? 0)대 온라인" : "")
-      : item.detail
-    return Button {
-      m.select(item.id)
-    } label: {
-      HStack(spacing: 16) {
-        CustomProfileMark(m: m, id: item.id).font(.system(size: 17)).foregroundStyle(Color.vpn).frame(
-          width: 41, height: 41
-        )
-        .background(Color.vpn.opacity(0.075), in: RoundedRectangle(cornerRadius: 13))
-        VStack(alignment: .leading, spacing: 5) {
-          Text(item.name).font(.ui(size: 14, weight: .medium)).truncationMode(.middle)
-          Text(item.subtitle).font(.ui(size: 12)).foregroundStyle(.secondary)
-        }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-        Text(secondary).font(.ui(size: 13)).foregroundStyle(.secondary).lineLimit(1)
-          .frame(maxWidth: 138, alignment: .leading).layoutPriority(-1)
-        Status(title: item.status, on: item.online).fixedSize().frame(
-          minWidth: 105, alignment: .leading)
-        Image(systemName: "chevron.right").font(.system(size: 12, weight: .medium)).foregroundStyle(
-          .secondary)
-      }.padding(.horizontal, 14).frame(height: 76).modifier(Hover())
-    }.buttonStyle(.plain).help(item.name)
-       .contextMenu {
-        Button("아이콘 변경…") { m.iconPicker = item.id }
-        Button(item.starred ? "즐겨찾기 해제" : "즐겨찾기에 추가") { m.toggleFavorite(item.id) }
-      }
+    HStack(spacing: 12) {
+      Button {
+        m.select(item.id)
+      } label: {
+        HStack(spacing: 12) {
+          CustomProfileMark(m: m, id: item.id).font(.system(size: 16))
+            .foregroundStyle(item.online ? Color.online : Color.vpn).frame(width: 36, height: 36)
+            .background((item.online ? Color.online : Color.vpn).opacity(0.08), in: RoundedRectangle(cornerRadius: 11))
+          VStack(alignment: .leading, spacing: 4) {
+            Text(item.name).font(.ui(size: 14, weight: .medium)).truncationMode(.middle)
+            Text(item.subtitle + (m.recentID == item.id ? " · 최근 연결" : ""))
+              .font(.ui(size: 12)).foregroundStyle(.secondary)
+          }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+          if item.starred { Image(systemName: "star.fill").foregroundStyle(.secondary) }
+          Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+        }.padding(.horizontal, 5).frame(height: 55).modifier(Hover())
+      }.buttonStyle(.plain).help(item.name + " 세부 설정")
+        .contextMenu {
+          Button("아이콘 변경…") { m.iconPicker = item.id }
+          Button(item.starred ? "즐겨찾기 해제" : "즐겨찾기에 추가") { m.toggleFavorite(item.id) }
+        }
+      ProfileSwitch(m: m, item: item, openApp: {})
+    }.padding(.leading, 10).padding(.trailing, 16).frame(height: 62)
   }
 }

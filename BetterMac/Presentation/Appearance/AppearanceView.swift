@@ -1,3 +1,4 @@
+import VPNKit
 import SwiftUI
 
 struct RobotEyes: View {
@@ -96,7 +97,7 @@ private struct NotchPreview: View {
                     .background { NotchGlass(enabled: look.glass, scheme: scheme, radius: 20) }
                     .shadow(color: .black.opacity(0.38), radius: 10, y: 5)
                 }
-                Text(!look.notch ? "노치가 꺼져 있습니다" : look.eyes ? "마우스를 올리면 눈이 나타납니다" : "화면 상단을 클릭해 도구를 여세요")
+                Text(!look.notch ? "노치가 꺼져 있습니다" : look.eyes ? "눈을 클릭하거나 2초간 가리키세요" : "화면 상단을 클릭하거나 2초간 가리키세요")
                     .foregroundStyle(.white).font(.callout.weight(.semibold)).shadow(color: .black.opacity(0.9), radius: 4, y: 1)
                     .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 18)
             }
@@ -148,7 +149,7 @@ struct AppearanceView: View {
                 }
             }
             section("노치") {
-                Toggle(isOn: $look.notch) { detail("노치 사용", "화면 상단 중앙을 클릭해 카드를 열거나 파일을 놓아 변환하세요. 노치를 끄면 Dock에 앱이 표시됩니다.") }
+                Toggle(isOn: $look.notch) { detail("노치 사용", "화면 상단 중앙을 클릭하거나 2초간 가리키면 빠른 제어가 열립니다. 파일을 놓으면 변환을 시작할 수 있습니다. 노치를 끄면 Dock에 앱이 표시됩니다.") }
                 Divider()
                 Toggle(isOn: $look.glass) {
                     detail("리퀴드 글래스", "펼친 노치에 배경이 비칩니다. 투명도 줄이기나 대비 증가가 켜져 있으면 단색으로 표시됩니다.")
@@ -231,7 +232,7 @@ private struct QuickAccessEditor: View {
         let hidden = enabled.filter { look.quick.hidden.contains($0) }
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("미리보기에서 순서를 바꾸거나 항목을 빼세요. 숨겨도 기능은 계속 작동합니다.")
+                Text("숨겨도 기능은 계속 작동합니다. 실제 노치에서 VPN을 누르면 최근 연결을 켜거나 끄고, 카드 아래를 가리키면 프로필이 열립니다.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("빠른 제어 열기") { model.openQuickControls.send() }
@@ -245,7 +246,13 @@ private struct QuickAccessEditor: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 12) {
                     ForEach(visible) { feature in
                         VStack(spacing: 5) {
-                            NotchTile(feature: feature, conversion: model.conversion)
+                            if feature == .network {
+                                VPNQuickTile(selected: false, showList: {}, openApp: {})
+                                    .allowsHitTesting(false).accessibilityHidden(true)
+                                    .task { await VPNView.monitorNotch() }
+                            } else {
+                                NotchTile(feature: feature, conversion: model.conversion)
+                            }
                             HStack(spacing: 4) {
                                 moveButton(feature, by: -1, visible: visible)
                                 Button { look.quick.hidden.insert(feature) } label: {

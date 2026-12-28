@@ -1,4 +1,3 @@
-import VPNKit
 import SwiftUI
 
 struct NotchDisclosure: View {
@@ -15,7 +14,7 @@ struct NotchDisclosure: View {
         case .turbine: "터빈 프리셋"
         case .caffeine: "타이머 설정"
         case .display: "밝기와 디스플레이"
-        case .network: "VPN 목록과 측정 기록"
+        case .network: model.isTestingSpeed ? "속도 측정 중 · 진행 상황" : "네트워크 및 속도 측정"
         case .translation: "번역 도구"
         case .conversion: conversion.stage == .ready ? "변환 옵션" : "저장 옵션"
         default: feature.title
@@ -30,6 +29,10 @@ struct NotchDisclosure: View {
             } label: {
                 HStack(spacing: 6) {
                     Text(title).font(.callout.weight(.medium))
+                    if feature == .network && !controller.expanded {
+                        Text(model.ethernetConnected ? "유선" : model.wifiConnected ? "Wi-Fi" : "연결 안 됨")
+                            .font(.caption)
+                    }
                     NotchChevron(open: controller.expanded && controller.folding == nil)
                 }
                 .foregroundStyle(.secondary)
@@ -94,9 +97,7 @@ struct NotchDisclosure: View {
             }
         case .network:
             VStack(alignment: .leading, spacing: 12) {
-                VPNQuickControls(expanded: true, showList: {}, openApp: {
-                    controller.open(.network)
-                })
+                SummaryNetworkCard(model: model, compact: controller.grid.width < 560)
                 Divider()
                 if model.speedTestHistory.isEmpty {
                     Text("속도 측정을 마치면 여기에 기록이 표시됩니다.").foregroundStyle(.secondary)
