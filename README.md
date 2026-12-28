@@ -3,7 +3,7 @@
   <h1>BetterMac</h1>
   <p><strong>Mac의 충전 상한과 팬 속도를 노치에서 바로 조절하세요</strong><br>
   노치에서 문장을 바로 번역하고, 사진이나 문서를 끌어 놓아 변환하세요.</p>
-  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg"><strong>0.8.0 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
+  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.1/BetterMac-0.8.1-arm64.dmg"><strong>0.8.1 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/notch.png">
     <img src="docs/assets/notch-light.png" alt="노치 빠른 제어에서 배터리 상태 또는 잠자기 방지 타이머를 펼친 화면" width="660">
@@ -13,7 +13,7 @@
 
 **Apple Silicon · macOS 14 이상 · SwiftUI · 한국어**
 
-Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.0)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.1)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
 
 ## 개인정보와 이용약관
 
@@ -21,7 +21,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 두 문서는 **설정 → 개인정보 및 약관**에서 인터넷 연결 없이 읽을 수 있습니다.
 
-- 직접 시작하는 속도 측정은 Cloudflare에 접속 IP를 전달하고 약 45 MB를 사용합니다. 이 Mac에 저장한 최근 30건은 **네트워크 → 인터넷 → 측정 기록 → 기록 삭제**에서 지울 수 있습니다.
+- 직접 시작하는 속도 측정은 Cloudflare에 접속 IP를 전달하고 약 45 MB를 사용합니다. 이 Mac에 저장한 최근 30건은 **네트워크 및 VPN → 측정 기록 → 기록 삭제**에서 지울 수 있습니다.
 - 앱 업데이트는 GitHub Pages와 Releases에 연결합니다. 자동 확인은 기본으로 꺼져 있습니다.
 - 개인정보 문의는 [개발자 GitHub 프로필](https://github.com/oxxultus)의 연락처를 이용하세요. **개인정보가 포함된 내용은 공개 이슈에 올리지 마세요.**
 
@@ -31,7 +31,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 [노치 조작 영상 · 6초](https://oxxultus.github.io/ox-bettermac/assets/notch-motion.mp4) · [디자인 미리보기](design/BetterMac-Motion.png) · [OpenPencil 원본](design/BetterMac-Motion.fig)
 
-- **노치** — 화면 상단 중앙에 마우스를 올리면 눈이 포인터를 따라갑니다. 눈을 클릭해 빠른 제어를 여세요. 배터리, 터빈, 잠자기 방지, 밝기, 네트워크, 파일 변환, 번역 중 하나를 누르면 아래로 조작부가 펼쳐집니다. 한 번 더 누르면 접힙니다.
+- **노치** — 화면 상단 중앙에 마우스를 올리면 눈이 포인터를 따라갑니다. 눈을 클릭해 빠른 제어를 여세요. 배터리, 터빈, 잠자기 방지, 밝기, 네트워크 및 VPN, 파일 변환, 번역 중 하나를 누르면 아래로 조작부가 펼쳐집니다. 한 번 더 누르면 접힙니다.
 - **리퀴드 글래스** — **모양과 노치**에서 켜고 끌 수 있습니다. 펼친 노치에 macOS 26 이상에서는 시스템 글래스 효과, macOS 14·15에서는 반투명 배경이 적용됩니다. 투명도 줄이기 또는 대비 증가를 켜면 단색 배경으로 표시합니다.
 - **노치 접기** — ×로 노치 전체를 닫거나 Esc로 세부 설정과 조작부를 차례로 접으세요. 카드가 접힌 상태에서는 아래 손잡이를 클릭하거나 위로 밀어 닫을 수 있습니다. 노치가 접히는 중 다시 가리키면 그 자리에서 열립니다. macOS에서 **동작 줄이기**를 켜면 카드를 한 번에 표시합니다.
 - **빠른 제어** — **모양과 노치 → 노치 빠른 제어**에서 표시 항목과 순서를 바꾸세요. 미리보기의 −로 숨기고 +로 다시 추가하세요. 화살표로 순서를 바꿀 수 있습니다. 숨긴 기능도 계속 작동합니다. 노치도 시스템 설정·라이트·블랙을 따릅니다.
@@ -43,14 +43,23 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 ## VPN
 
-**네트워크 → VPN**에서 프로필을 추가하고 연결하거나 해제하세요. 노치의 **네트워크 → 측정 기록과 VPN → 앱에서 열기**로도 이동할 수 있습니다. 업데이트만으로 VPN에 연결되거나 다른 앱의 WireGuard 설정이 복사되지는 않습니다.
+**네트워크 및 VPN**에서 유선·Wi-Fi 상태, 속도 측정과 VPN 프로필을 함께 볼 수 있습니다. VPN을 켜거나 끈 상태에서 **측정**을 누르면 현재 네트워크 경로로 속도를 측정합니다. 분할 터널을 사용하면 Cloudflare 측정 트래픽이 VPN을 거치지 않을 수 있습니다.
 
-<img src="docs/assets/vpn.png" width="560" alt="예시 데이터로 표시한 VPN 프로필 목록과 연결 상태, 대역 겹침 개수">
+### 노치에서 바로 연결하기
+
+- 노치의 눈을 클릭하고 **네트워크 및 VPN**을 선택하세요. 카드 오른쪽에서 마지막으로 연결에 성공한 VPN을 다시 연결하거나 해제할 수 있습니다.
+- **VPN 목록과 측정 기록 ∨**를 누르거나 잠시 가리키면 아래로 목록이 펼쳐집니다. 원하는 프로필 옆의 **연결** 또는 **해제**를 누르세요. 목록을 열어도 연결 상태는 바뀌지 않습니다.
+- WireGuard는 한 번에 한 프로필만 연결할 수 있습니다. 사용 중인 경로와 겹치면 앱에서 경로를 먼저 확인하세요.
+
+<a href="docs/assets/notch-vpn.png"><img src="docs/assets/notch-vpn.png" width="410" alt="최근 VPN 해제 버튼과 아래로 펼친 프로필 목록"></a>
+<a href="docs/assets/vpn.png"><img src="docs/assets/vpn.png" width="336" alt="네트워크 및 VPN 화면의 속도 측정과 프로필 목록"></a>
+
+*예시 데이터로 표시한 노치와 네트워크 및 VPN 화면입니다.*
 
 ### WireGuard 연결하기
 
-1. BetterMac을 **응용 프로그램** 폴더에 설치합니다. **프로필 추가**에서 신뢰하는 서버의 `.conf` 파일을 선택하거나 VPN 화면에 놓으세요. 피어 1개, 파일 크기 64 KB 이하를 지원합니다.
-2. **VPN 도구 → VPN 설정 → 초기 설정… → 확장 허용 요청**을 선택합니다. macOS 시스템 설정에서 BetterMac 네트워크 확장을 허용하세요.
+1. 앱을 **응용 프로그램** 폴더에 설치하고 **네트워크 및 VPN**을 여세요. WireGuard 설정 안내에서 **확장 허용 요청**을 누르고 macOS 시스템 설정에서 BetterMac 네트워크 확장을 허용하세요. **나중에**를 누르면 다음에 이 화면을 열 때 다시 안내합니다.
+2. **프로필 추가**에서 신뢰하는 서버의 `.conf` 파일을 선택하거나 VPN 프로필 영역에 놓으세요. 피어 1개, 파일 크기 64 KB 이하를 지원합니다. 0.8.0에서 키체인 오류 `-34018`로 저장에 실패했다면 업데이트 후 원본 파일을 다시 가져오세요. 다른 앱의 설정은 자동으로 복사되지 않습니다.
 3. 프로필에서 허용 IP와 DNS를 확인한 뒤 **연결**을 누르고, 처음에 macOS가 요청하는 VPN 구성 추가를 승인하세요. VPN 서버는 직접 준비해야 합니다. 지정한 경로 밖의 통신이나 연결이 끊긴 뒤의 통신은 차단되지 않습니다.
 
 가져온 키는 Mac의 키체인에 저장합니다. 원본 파일은 그대로 남으므로 직접 안전하게 보관하고, 공개 이슈에 설정 파일이나 키를 올리지 마세요.
@@ -121,7 +130,7 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 | 배터리 · 볼트 | 잔량, 온도, 사이클, 충전 추이 확인. 지원되는 헬퍼로 충전 상한 설정 |
 | 팬 · 터빈 | 온도와 팬별 RPM 확인. 제어가 지원되면 자동, 저소음, 균형, 최대, 사용자 프리셋과 온도별 속도 사용 |
 | 디스플레이 · 프리즘 | 화면별 밝기, HiDPI와 일반 해상도, 주사율 선택. 외장 모니터 밝기는 DDC와 연결 방식에 따라 제한 |
-| 네트워크 | [VPN](#vpn) 프로필 관리, 실시간 전송량, 인터넷 속도 측정 및 취소 |
+| 네트워크 및 VPN | [VPN](#vpn) 프로필 관리와 빠른 연결, 실시간 전송량, 인터넷 속도 측정 및 취소 |
 | 잠자기 방지 · 졸피뎀 | 프리셋, 최대 24시간 타이머, 무기한 유지, MacBook 덮개를 닫아도 잠자기 방지 |
 
 <details>
@@ -134,7 +143,7 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 
 **0.5.4 이하에서 업데이트할 때**는 기존 앱을 종료하고 아래 DMG로 한 번 교체하세요. 저장소 이전으로 업데이트 주소가 바뀌었습니다. 0.5.5부터는 앱에서 다음 버전을 받을 수 있습니다.
 
-1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
+1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.1/BetterMac-0.8.1-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
 2. 응용 프로그램에서 BetterMac을 엽니다. 처음 실행하면 설명을 읽고 사용할 기능을 고른 뒤 **다음 → 설정 완료**를 누르세요. 선택한 기능에 필요한 헬퍼 등록을 요청합니다. macOS가 요청하면 관리자 승인과 백그라운드 실행 허용을 완료하세요.
 3. 앱 사이드바 하단이나 **일반 설정 → 앱 업데이트**에서 **업데이트 확인**을 누릅니다. 새 버전이 있으면 같은 자리에 파란색 **다운로드** 버튼이 나타납니다. 다운로드 후 **설치 및 재실행**을 선택합니다. 앱이 다시 열리면 필요한 헬퍼 업데이트를 함께 시도합니다.
 
@@ -161,7 +170,7 @@ cd ox-bettermac
 bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 ```
 
-[0.8.0 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.0.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
+[0.8.1 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.1.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
 
 기본 빌드는 앱과 내장 헬퍼의 arm64 아키텍처, 로컬 서명을 검사합니다. 화면, 네트워크, 잠자기 방지, 배터리 정보부터 사용할 수 있습니다. 팀 서명이 없는 빌드에서는 관리자 헬퍼를 설치할 수 없습니다.
 

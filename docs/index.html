@@ -36,12 +36,12 @@
           <h1 id="headline">내 맥의 제어판을<br><span>원하는 자리에.</span></h1>
           <p>화면 상단의 눈을 클릭해 배터리와 팬을 확인하세요. 복사한 문장은 바로 번역하고, 사진이나 문서는 끌어 놓아 변환하세요.</p>
           <div class="actions">
-            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg">
+            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.1/BetterMac-0.8.1-arm64.dmg">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>DMG 다운로드
             </a>
             <a class="guide" href="#install">설치 방법 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
-          <small>v0.8.0 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
+          <small>v0.8.1 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
         </div>
         <figure aria-label="예시 데이터로 본 BetterMac 앱 화면">
           <div class="screens">
@@ -118,7 +118,7 @@
         </article>
         <article>
           <svg class="blue" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V8m-4 4 4-4 4 4m16-4v16m-4-4 4 4 4-4M12 22l3-12 3 12 2-7"/></svg>
-          <h3>네트워크와 VPN</h3><p>노치에서 <a href="assets/vpn.png">VPN 프로필 목록</a>을 열어 WireGuard와 L2TP/IPsec을 연결하세요. 인터넷 속도 측정은 Cloudflare에 연결해 회당 약 45 MB를 사용합니다. 최근 30건은 Mac에서 직접 지울 수 있어요.</p>
+          <h3>네트워크 및 VPN</h3><p>노치에서 최근 VPN에 다시 연결하거나 <a href="assets/notch-vpn.png">프로필 목록</a>을 아래로 펼쳐 원하는 연결을 켜고 끄세요. <a href="assets/vpn.png">유선·Wi-Fi 상태와 속도</a>도 VPN 연결 여부와 관계없이 확인할 수 있습니다.</p>
         </article>
         <article>
           <svg class="purple" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h19v10a7 7 0 0 1-7 7h-5a7 7 0 0 1-7-7Zm19 2h2a4 4 0 0 1 0 8h-2M9 3v2m5-2v2m5-2v2"/></svg>
@@ -144,17 +144,23 @@
         <p class="lead">Developer ID로 서명하고 Apple 공증을 받은 설치 파일입니다. Xcode 없이 사용할 수 있습니다.</p>
         <p><strong>0.5.4 이하를 사용 중이라면</strong> 기존 앱을 종료하고 DMG로 한 번 교체하세요. 업데이트 주소가 바뀌어 0.5.5부터 앱에서 다음 버전을 받을 수 있습니다.</p>
         <div class="policy-links"><a href="privacy.html"><strong>개인정보 처리방침</strong></a><a href="terms.html">이용약관</a></div>
-        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.0">v0.8.0 릴리스 정보 <span aria-hidden="true">↗</span></a>
+        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.1">v0.8.1 릴리스 정보 <span aria-hidden="true">↗</span></a>
       </div>
       <div class="steps">
         <ol class="install-list">
-          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg">BetterMac 0.8.0 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
+          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.1/BetterMac-0.8.1-arm64.dmg">BetterMac 0.8.1 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
           <li>BetterMac을 응용 프로그램 폴더로 끌어 놓고, 기존 앱이 있으면 ‘대치’를 선택하세요.</li>
           <li>BetterMac을 처음 열면 기능별 설명을 읽고 사용할 기능을 선택한 후 ‘다음’과 ‘설정 완료’를 누르세요. 기존 사용자는 일반 설정에서 안내를 다시 볼 수 있습니다.</li>
         </ol>
         <details>
+          <summary>VPN을 사용하면서 인터넷 속도를 측정할 수 있나요?</summary>
+          <p>네트워크 및 VPN에서 측정을 누르면 현재 네트워크 경로로 Cloudflare에 연결합니다. 분할 터널 설정에 따라 측정 트래픽이 VPN을 거치지 않을 수 있습니다. 측정할 때 접속 IP가 전달되며 회당 약 45 MB를 사용합니다. 최근 30건은 측정 기록에서 직접 삭제할 수 있습니다.</p>
+        </details>
+        <details>
           <summary>VPN은 어떻게 연결하나요?</summary>
-          <p>응용 프로그램 폴더에 설치한 BetterMac에서 네트워크 → VPN → 프로필 추가를 여세요. WireGuard는 피어가 하나인 64 KB 이하의 .conf 파일을 가져올 수 있습니다. VPN 도구 → VPN 설정 → 초기 설정에서 확장 허용을 요청하세요. macOS에서 확장과 VPN 구성을 승인해야 합니다.</p>
+          <p>응용 프로그램 폴더에 설치한 BetterMac에서 네트워크 및 VPN을 여세요. WireGuard 확장을 아직 승인하지 않았다면 이 화면을 열 때마다 설정 안내가 뜹니다. 확장 허용 요청을 누르고 macOS에서 승인하세요.</p>
+          <p>프로필 추가에서 피어가 하나인 64 KB 이하의 .conf 파일을 가져오세요. 0.8.0에서 키체인 오류 −34018로 저장하지 못했다면 업데이트 후 다시 가져오세요. 첫 연결 때 macOS에서 VPN 구성을 승인해야 합니다.</p>
+          <p>노치에서 네트워크 및 VPN을 선택하고 최근 VPN 이름 옆의 연결을 누르세요. 아래쪽 ∨를 누르거나 잠시 가리키면 다른 프로필도 선택할 수 있습니다. WireGuard는 한 번에 한 프로필만 사용할 수 있습니다.</p>
           <p>서버는 직접 준비하세요. L2TP/IPsec은 macOS 프로필을 사용하고, Tailscale 연동에는 Tailscale 앱이 필요합니다. 업데이트만으로 연결되지는 않습니다. <a href="https://github.com/oxxultus/ox-bettermac#vpn">연결 방법과 보관 안내</a></p>
         </details>
         <details>
