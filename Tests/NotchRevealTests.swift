@@ -33,10 +33,24 @@ struct NotchRevealTests {
         let size = PanelSize()
         let host = NSHostingView(rootView: TestPanel(size: size))
         host.sizingOptions = []
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 198, width: 200, height: size.height),
-                            styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
+        let panel = NotchPanel(frame: NSRect(x: 0, y: 198, width: 200, height: size.height))
+        precondition(!panel.isOpaque && (0.005...0.02).contains(panel.backgroundColor.alphaComponent),
+                     "Clear glass must retain a hit surface")
+        var opens = 0
+        panel.onOpen = {
+            opens += 1
+            panel.interactive = true
+            return true
+        }
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseDragged, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 100, y: 36), modifierFlags: [],
+                                           timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: panel.windowNumber, context: nil, eventNumber: 1,
+                                           clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+            panel.sendEvent(event)
+        }
+        precondition(opens == 1 && panel.canBecomeKey, "One click must open the panel once")
+        panel.onOpen = nil
         panel.contentView = host
 
         // A constant-size host misses the one-frame recentering when the actual panel grows.

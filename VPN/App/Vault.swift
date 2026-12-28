@@ -47,6 +47,9 @@ struct KeychainStore: ProfileStore {
     return q
   }
   private func require(_ status: OSStatus) throws {
+    if status == errSecMissingEntitlement {
+      throw Notice("이 앱에 VPN 키체인 접근 권한이 없어요. 서명된 최신 BetterMac으로 업데이트하세요. (\(status))")
+    }
     if status != errSecSuccess {
       throw Notice("키체인에 접근할 수 없어요. 로그인 키체인의 잠금과 접근 권한을 확인하세요. (\(status))")
     }

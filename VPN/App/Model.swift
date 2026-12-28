@@ -82,6 +82,10 @@ struct Rate: Identifiable {
   @Published var profileIcons: [String: ProfileIconChoice] = ProfileIconChoice.load()
   @Published var iconPicker: ProfileID?
   @Published var showingSetup = false
+  private static let recentKey = "vpn.lastConnectedID.v1"
+  private let recentDefaults: UserDefaults?
+  @Published private(set) var recentID: ProfileID?
+  private var awaitingMeshConnection = false
   @Published private(set) var extensionState = ExtensionState.checking
   @Published private(set) var installingExtension = false
   private var extensionRead: UUID?
@@ -122,8 +126,12 @@ struct Rate: Identifiable {
 
   init(
     store: ProfileStore, vpn: VPNPort, mesh: MeshPort, l2tp: L2TPPort, installer: ProfileInstaller,
-    favoriteStore: FavoriteStore
+    favoriteStore: FavoriteStore, recentDefaults: UserDefaults? = nil
   ) {
+    self.recentDefaults = recentDefaults
+    if let data = recentDefaults?.data(forKey: Self.recentKey) {
+      recentID = try? JSONDecoder().decode(ProfileID.self, from: data)
+    }
     self.store = store
     self.vpn = vpn
     self.meshPort = mesh
@@ -132,6 +140,17 @@ struct Rate: Identifiable {
     self.externalFavorites = favoriteStore.read()
     self.installer = installer
     vpn.stateChanged = { [weak self] id, state, start in self?.update(id, state, start) }
+  }
+  // Only record a connection observed by the provider, never a button press.
+  // No server address, profile name or key material goes into preferences.
+  private func remember(_ id: ProfileID?) {
+    guard recentID != id else { return }
+    recentID = id
+    if let id {
+      recentDefaults?.set(try? JSONEncoder().encode(id), forKey: Self.recentKey)
+    } else {
+      recentDefaults?.removeObject(forKey: Self.recentKey)
+    }
   }
   func start() async {
     if loaded {
@@ -146,6 +165,12 @@ struct Rate: Identifiable {
     await refreshMesh()
     await system
   }
+  func dismissQuickError() {
+    error = nil
+    l2tpFailure = nil
+    reload()
+  }
+
   func reload() {
     defer { updateReports() }
     do {
@@ -236,6 +261,7 @@ struct Rate: Identifiable {
     guard p.id != activeID else { return }
     do {
       try store.remove(p.id)
+      if recentID == .wireGuard(p.id) { remember(nil) }
       setProfileIcon(.wireGuard(p.id), choice: nil)
       entries.removeAll { $0.profile == .wireGuard(p.id) }
       reload()
@@ -292,6 +318,7 @@ struct Rate: Identifiable {
       rates = []
     }
     if before != new {
+      if new == .online, before != .idle, let id { remember(.wireGuard(id)) }
       let name = profiles.first(where: { $0.id == id })?.name ?? "WireGuard"
       if new == .idle, let hint = externalStart {
         externalStart = nil
@@ -326,17 +353,21 @@ struct Rate: Identifiable {
     }
   }
 
-  func checkExtension(firstLaunch: Bool = false) async {
-    guard !installingExtension, extensionState != .restart else { return }
-    let token = UUID()
-    extensionRead = token
-    let state = await vpn.extensionStatus()
-    guard token == extensionRead else { return }
-    extensionState = state
-    if firstLaunch && state != .enabled && state != .unavailable && link == .idle
-      && addition == nil && iconPicker == nil && error == nil
-    {
-      showingSetup = true
+  func checkExtension(onOpen: Bool = false) async {
+    if !installingExtension && extensionState != .restart {
+      // MacVPN coalesces simultaneous state queries. A passive notch refresh
+      // must not invalidate the window's open request for the same result.
+      let token = extensionRead ?? UUID()
+      extensionRead = token
+      let state = await vpn.extensionStatus()
+      guard !Task.isCancelled, token == extensionRead else { return }
+      extensionState = state
+    }
+    guard onOpen, !Task.isCancelled, !showingSetup, link == .idle,
+      addition == nil, iconPicker == nil, error == nil else { return }
+    switch extensionState {
+    case .missing, .waiting, .failed, .restart, .requesting: showingSetup = true
+    case .enabled, .checking, .unavailable: break
     }
   }
 
@@ -391,6 +422,10 @@ struct Rate: Identifiable {
     defer { refreshing = false }
     do {
       let status = try await meshPort.status()
+      if status.state == .running && (awaitingMeshConnection || mesh.value?.state == .starting) {
+        remember(.tailscale)
+        awaitingMeshConnection = false
+      }
       if let old = mesh.value?.state, old != status.state {
         record("Tailscale", status.state.rawValue, "network", .tailscale)
       }
@@ -403,7 +438,11 @@ struct Rate: Identifiable {
   func setMesh(_ on: Bool) async {
     guard !meshBusy, !refreshing, mesh.value?.state == (on ? .stopped : .running) else { return }
     meshBusy = true
-    do { try await meshPort.setConnected(on) } catch {
+    do {
+      try await meshPort.setConnected(on)
+      awaitingMeshConnection = on
+    } catch {
+      awaitingMeshConnection = false
       report(error, "Tailscale에서 직접 연결 상태를 확인하세요.")
     }
     meshBusy = false
@@ -455,7 +494,9 @@ extension Model {
         let current = items.first { $0.id == request.selected.id }
         switch request.observe(current, now: .now) {
         case .waiting: l2tpRequest = request
-        case .completed: l2tpRequest = nil
+        case .completed:
+          if request.selected.action == .connect { remember(.l2tp(request.selected.id)) }
+          l2tpRequest = nil
         case .failed(let message):
           l2tpRequest = nil
           if request.selected.action == .connect, current?.state == .disconnected {
@@ -535,6 +576,7 @@ extension Model {
       guard !current.contains(where: { $0.id == profile.id }) else { continue }
       l2tp = .ready(current)
       let key = ProfileID.l2tp(profile.id)
+      if recentID == key { remember(nil) }
       setProfileIcon(key, choice: nil)
       if let favorite = key.favoriteKey, externalFavorites.remove(favorite) != nil {
         favoriteStore.save(externalFavorites)

@@ -2,16 +2,18 @@ import SwiftUI
 
 /// Shared by the network tab and the shortcut in the notch. No polling until presented.
 @MainActor public struct VPNView: View {
-  private static let shared = Model(
+  static let shared = Model(
     store: KeychainStore(), vpn: MacVPN(), mesh: TailscaleCLI(), l2tp: MacL2TP(),
-    installer: MacProfileInstaller(), favoriteStore: LocalFavorites())
+    installer: MacProfileInstaller(), favoriteStore: LocalFavorites(), recentDefaults: .standard)
 
-  public init() {}
-  public var body: some View { Workspace(m: Self.shared) }
+  private let windowRequest: Int
+  public init(windowRequest: Int = 0) { self.windowRequest = windowRequest }
+  public var body: some View { Workspace(m: Self.shared, windowRequest: windowRequest) }
 }
 
 struct Workspace: View {
   @ObservedObject var m: Model
+  var windowRequest = 0
   @Environment(\.scenePhase) private var phase
   @AppStorage("vpn.hideOffline") private var hideOffline = false
   @State private var targeted = false
@@ -62,10 +64,15 @@ struct Workspace: View {
     }
     .font(.ui(size: 14)).tint(.vpn)
     #if !VPN_TEST
-    .task {
+    // A new tab presentation or explicit reopen is a new visit. Refocusing the
+    // app after “later”, polling and returning from System Settings are not.
+    .task(id: windowRequest) {
+      // Checking approval must not wait for a separate VPN service to respond.
+      async let approval: Void = m.checkExtension(onOpen: true)
       await m.start()
-      guard !Task.isCancelled else { return }
-      await m.checkExtension()
+      await approval
+    }
+    .task {
       var tick = 0
       while !Task.isCancelled {
         do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -79,7 +86,8 @@ struct Workspace: View {
     }
     #endif
     .dropDestination(for: URL.self) { urls, _ in
-      guard m.addition == nil, urls.count == 1, let url = urls.first, url.isFileURL,
+      guard !m.showingSetup, m.iconPicker == nil, m.addition == nil,
+        urls.count == 1, let url = urls.first, url.isFileURL,
         url.pathExtension.lowercased() == "conf" else { return false }
       m.prepare(url)
       return true

@@ -5,92 +5,112 @@ import Charts
 struct NetworkView: View {
     @EnvironmentObject private var model: AppModel
     @State private var confirmClearHistory = false
+    @State private var showConnections = false
+    @State private var showHistory = false
 
     var body: some View {
-        VStack(spacing: 16) {
-            Picker("네트워크 도구", selection: $model.showingVPN) {
-                Label("인터넷", systemImage: "speedometer").tag(false)
-                Label("VPN", systemImage: "lock.shield").tag(true)
-            }
-            .labelsHidden().pickerStyle(.segmented)
-            .frame(maxWidth: 340)
-            if model.showingVPN { VPNView() } else { internet }
+        VStack(alignment: .leading, spacing: 22) {
+            speedTest
+            VPNView(windowRequest: model.windowRequest)
         }
+        .onAppear { model.requestNetworkRefresh() }
     }
 
-    private var internet: some View {
-        VStack(spacing: 16) {
-            DashboardCard(
-                title: "인터넷 속도",
-                symbol: "speedometer",
-                minimumHeight: 0,
-                helpText: "오른쪽 ‘측정’을 눌러 지연 시간·다운로드·업로드를 순서대로 측정합니다. 진행 중에는 같은 버튼으로 취소할 수 있습니다.",
-                actionTitle: model.isTestingSpeed ? "취소" : "측정",
-                actionSymbol: model.isTestingSpeed ? "xmark" : "play.fill",
-                actionDisabled: !model.isTestingSpeed && !model.wifiEnabled && !model.ethernetConnected,
-                action: { model.isTestingSpeed ? model.cancelSpeedTest() : model.runSpeedTest() }
-            ) {
-                HStack(spacing: 16) {
-                    MetricValue(title: "다운로드", value: model.speedTestMbps.map { String(format: "%.1f Mbps", $0) } ?? "—", symbol: "arrow.down.circle")
-                    MetricValue(title: "업로드", value: model.speedTestUploadMbps.map { String(format: "%.1f Mbps", $0) } ?? "—", symbol: "arrow.up.circle")
-                    MetricValue(title: "지연 시간", value: model.speedTestLatencyMs.map { String(format: "%.0f ms", $0) } ?? "—", symbol: "timer")
+    private var speedTest: some View {
+        DashboardCard(
+            title: "인터넷 속도", symbol: "speedometer", minimumHeight: 0,
+            helpText: "현재 Mac의 네트워크 경로로 측정합니다. VPN을 연결해도 분할 터널 설정에 따라 측정 트래픽이 VPN을 거치지 않을 수 있습니다.",
+            actionTitle: model.isTestingSpeed ? "취소" : "측정",
+            actionSymbol: model.isTestingSpeed ? "xmark" : "play.fill",
+            actionDisabled: !model.isTestingSpeed && !model.hasNetworkLink,
+            action: { model.isTestingSpeed ? model.cancelSpeedTest() : model.runSpeedTest() }
+        ) {
+            HStack(spacing: 12) {
+                speed("다운로드", model.speedTestMbps, unit: "Mbps")
+                speed("업로드", model.speedTestUploadMbps, unit: "Mbps")
+                speed("지연 시간", model.speedTestLatencyMs, unit: "ms")
+            }
+            if model.isTestingSpeed {
+                ProgressView(value: model.speedTestProgress).tint(.accentColor)
+                    .accessibilityLabel("속도 측정 진행률")
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { progress.fixedSize(); Spacer(); disclosure.fixedSize() }
+                VStack(alignment: .leading, spacing: 4) { progress; disclosure }
+            }.font(.caption).foregroundStyle(.secondary)
+            Divider()
+            DisclosureGroup(isExpanded: $showConnections) {
+                connectionDetails.padding(.top, 10)
+            } label: {
+                HStack(spacing: 14) {
+                    link("유선", icon: "cable.connector", active: model.ethernetConnected)
+                    link("Wi-Fi", icon: "wifi", active: model.wifiConnected, disabled: !model.wifiEnabled)
+                    Spacer(minLength: 0)
+                    if !model.hasNetworkLink {
+                        Button("다시 확인") { model.requestNetworkRefresh() }.controlSize(.small)
+                    }
                 }
-                if model.isTestingSpeed {
-                    ProgressView(value: model.speedTestProgress).tint(.accentColor)
-                }
-                HStack {
-                    Text(model.isTestingSpeed ? "\(model.speedTestPhase) 측정 중…" : (model.speedTestResult ?? "측정 준비"))
-                    Spacer()
-                    Text("Cloudflare에 접속 IP가 전달됩니다 · 측정당 약 45 MB")
-                }
-                .font(.caption).foregroundStyle(.secondary)
             }
             if !model.speedTestHistory.isEmpty {
-                DashboardCard(title: "측정 기록", symbol: "chart.xyaxis.line", minimumHeight: 190,
-                              helpText: "최근 30건의 속도 측정 결과가 이 Mac에 저장됩니다.",
-                              actionTitle: "기록 삭제", actionSymbol: "trash",
-                              actionDisabled: model.isTestingSpeed, action: { confirmClearHistory = true }) {
-                    SpeedHistoryChart(samples: model.speedTestHistory)
+                Divider()
+                DisclosureGroup(isExpanded: $showHistory) {
+                    SpeedHistoryChart(samples: model.speedTestHistory).padding(.top, 12)
+                    HStack {
+                        Text("이 Mac에 최근 30건까지 저장됩니다.").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("기록 삭제", role: .destructive) { confirmClearHistory = true }
+                            .controlSize(.small).disabled(model.isTestingSpeed)
+                    }
+                } label: {
+                    Label("측정 기록 · \(model.speedTestHistory.count)건", systemImage: "chart.xyaxis.line")
                 }
                 .alert("측정 기록을 모두 삭제할까요?", isPresented: $confirmClearHistory) {
                     Button("취소", role: .cancel) {}
-                    Button("삭제", role: .destructive) { model.clearSpeedTestHistory() }
+                    Button("삭제", role: .destructive) { model.clearSpeedTestHistory(); showHistory = false }
                 } message: {
                     Text("이 Mac에 저장된 측정 기록 \(model.speedTestHistory.count)건을 삭제합니다. 되돌릴 수 없습니다.")
                 }
             }
-            if !model.wifiEnabled && !model.ethernetConnected {
-                HStack(spacing: 12) {
-                    Image(systemName: "network.slash").foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("네트워크 연결 없음").fontWeight(.medium)
-                        Text("연결 후 다시 확인하면 속도 측정을 사용할 수 있습니다.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("다시 확인") { model.refresh() }.controlSize(.small)
-                }
-                .padding(12)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 240), spacing: 16), count: 2), spacing: 16) {
-                DashboardCard(title: "Wi-Fi", symbol: "wifi", minimumHeight: 160, isEnabled: Binding(
-                    get: { model.wifiEnabled },
-                    set: { model.setWiFiEnabled($0) }
-                ), helpText: "오른쪽 스위치로 Wi‑Fi를 켜거나 끕니다. 연결된 네트워크, IP 주소, 링크 속도와 신호 세기를 확인할 수 있습니다.") {
-                LabeledContent("네트워크", value: model.wifiEnabled ? model.networkName : "연결 안 됨")
-                LabeledContent("IP 주소", value: model.wifiEnabled ? model.ipAddress : "—")
-                LabeledContent("링크 속도", value: model.wifiEnabled ? String(format: "%.0f Mbps", model.wifiRate) : "—")
-                LabeledContent("신호 세기", value: model.wifiEnabled ? "\(model.wifiRSSI) dBm" : "—")
-                }
-                DashboardCard(title: "유선 네트워크", symbol: "cable.connector", minimumHeight: 160, helpText: "연결된 이더넷 어댑터와 링크 상태를 확인합니다. 협상 속도는 공유기와 Mac 사이의 최대 연결 속도입니다.") {
-                LabeledContent("어댑터", value: model.ethernetName)
-                Divider()
-                LabeledContent("상태", value: model.ethernetConnected ? "연결됨" : "연결 안 됨")
-                Divider()
-                LabeledContent("협상 속도", value: model.ethernetSpeed)
-                }
-            }
+        }
+    }
+
+    private var progress: some View {
+        Text(model.isTestingSpeed ? "\(model.speedTestPhase) 측정 중…" :
+             model.hasNetworkLink ? (model.speedTestResult ?? "현재 연결로 측정") : "네트워크 연결 없음")
+    }
+
+    private var disclosure: some View {
+        Text("Cloudflare에 접속 IP 전달 · 측정당 약 45 MB")
+    }
+
+    private func speed(_ title: String, _ value: Double?, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            let amount = value.map { String(format: unit == "ms" ? "%.0f" : "%.1f", $0) } ?? "—"
+            Text("\(amount) \(unit)").font(.system(.title3, design: .rounded, weight: .semibold))
+                .monospacedDigit().fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func link(_ title: String, icon: String, active: Bool, disabled: Bool = false) -> some View {
+        Label("\(title) \(active ? "연결됨" : disabled ? "꺼짐" : "연결 안 됨")", systemImage: icon)
+            .foregroundStyle(active ? Color.primary : Color.secondary)
+            .font(.callout)
+    }
+
+    private var connectionDetails: some View {
+        VStack(spacing: 10) {
+            LabeledContent("기본 경로 IP 주소", value: model.hasNetworkLink ? model.ipAddress : "—")
+            LabeledContent("유선 어댑터", value: model.ethernetName)
+            LabeledContent("협상 속도", value: model.ethernetConnected ? model.ethernetSpeed : "—")
+            Divider()
+            Toggle("Wi-Fi", isOn: Binding(get: { model.wifiEnabled }, set: model.setWiFiEnabled))
+                .toggleStyle(.switch).controlSize(.small)
+            LabeledContent("Wi-Fi 네트워크", value: model.wifiConnected ? model.networkName : "연결 안 됨")
+            LabeledContent("링크 속도", value: model.wifiConnected ? String(format: "%.0f Mbps", model.wifiRate) : "—")
+            LabeledContent("신호 세기", value: model.wifiConnected ? "\(model.wifiRSSI) dBm" : "—")
         }
     }
 }

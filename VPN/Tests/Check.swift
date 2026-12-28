@@ -96,6 +96,7 @@ actor TestMesh: MeshPort {
         .destinationNetworkPrefixLength == 128)
     precondition(settings.dnsSettings?.servers == ["10.24.0.3"])
     try checkLegacyDNS(plan: plan, config: bytes)
+    try await checkQuickVPN(bytes)
     let mesh = try Tailnet.parse(
       Data(
         """
@@ -132,14 +133,25 @@ actor TestMesh: MeshPort {
     await model.start()
     precondition(model.profiles.isEmpty && model.meshOn && model.link == .idle)
     try checkProfileIcons(model)
-    await model.checkExtension(firstLaunch: true)
+    await model.checkExtension(onOpen: true)
     precondition(model.extensionState == .enabled && !model.showingSetup)
     vpn.status = .missing
-    await model.checkExtension(firstLaunch: true)
+    await model.checkExtension(onOpen: true)
     precondition(model.showingSetup && vpn.requests == 0)
     try sheetSnapshot(ExtensionSetup(m: model), "setup")
-    vpn.status = .waiting
+    model.showingSetup = false
     await model.checkExtension()
+    precondition(!model.showingSetup, "Refreshing must respect Later")
+    model.beginAddition()
+    await model.checkExtension(onOpen: true)
+    precondition(!model.showingSetup && model.addition != nil)
+    model.addition = nil
+    await model.checkExtension(onOpen: true)
+    precondition(model.showingSetup, "Reopening prompts again until approved")
+    model.showingSetup = false
+    vpn.status = .waiting
+    await model.checkExtension(onOpen: true)
+    precondition(model.showingSetup && vpn.requests == 0 && vpn.starts == 0)
     try sheetSnapshot(ExtensionSetup(m: model), "setup-waiting")
     vpn.status = .enabled
     await model.installExtension()
@@ -148,6 +160,9 @@ actor TestMesh: MeshPort {
     precondition(vpn.requests == 1 && model.link == .idle)
     try sheetSnapshot(ExtensionSetup(m: model), "setup-complete")
     model.showingSetup = false
+    await model.checkExtension(onOpen: true)
+    precondition(!model.showingSetup && vpn.starts == 0)
+    print("Passed: VPN setup on entry, Later, refresh, repeated entry, conflict and approval")
     precondition(model.screen == .home)
     checkRanges()
     try snapshot(model, "start")

@@ -8,7 +8,7 @@ struct NotchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var systemScheme
     @Namespace private var selection
-    @State private var waitingForTools = false
+    @State private var revealed = NotchController.Mode.resting
     private var scheme: ColorScheme { look.mode.scheme ?? systemScheme }
     private var tint: Color { scheme.notchTint(look.tint) }
 
@@ -23,7 +23,6 @@ struct NotchView: View {
 
     var body: some View {
         quickPanel
-            .modifier(NotchSlide(glancing: controller.mode == .glance))
             .allowsHitTesting(!controller.retracting)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environmentObject(model)
@@ -31,7 +30,7 @@ struct NotchView: View {
             .environment(\.colorScheme, scheme)
             .accentColor(tint).tint(tint)
             .onChange(of: controller.mode, initial: true) { _, mode in
-                waitingForTools = mode != .tools
+                revealed = mode
             }
     }
 
@@ -98,12 +97,21 @@ struct NotchView: View {
 
     private func outline(border: Bool = false) -> some View {
         let collapsed = controller.retracting || controller.mode == .resting
-        let opening = controller.mode == .tools && waitingForTools && !reduceMotion
-        let size = opening && !collapsed ? controller.glanceSize : controller.visibleSize
+        // One top-anchored reveal for the glass, the face and both labels. Never
+        // slide the entire glass surface while the eyes are tracking the pointer.
+        let opening = !collapsed && controller.mode != revealed && !reduceMotion
+        let size: CGSize = if opening && controller.mode == .glance {
+            controller.restingSize
+        } else if opening && controller.mode == .tools {
+            controller.glanceSize
+        } else {
+            controller.visibleSize
+        }
         return NotchReveal(visibleHeight: size.height, radius: collapsed ? 8 : 26,
                            visibleWidth: size.width, border: border)
             .animation(reduceMotion || collapsed ? nil : NotchMotion.reveal, value: controller.toolsHeight)
-            .animation(reduceMotion || collapsed ? nil : NotchMotion.reveal, value: opening)
+            .animation(reduceMotion || collapsed ? nil :
+                (controller.mode == .glance ? NotchMotion.hover : NotchMotion.reveal), value: opening)
     }
 
     @ViewBuilder private var face: some View {
@@ -171,7 +179,7 @@ struct NotchView: View {
 
     private func tile(_ feature: Feature, index: Int) -> some View {
         let active = controller.selected == feature && controller.folding != .controls
-        let waiting = waitingForTools && !reduceMotion
+        let waiting = revealed != .tools && !reduceMotion
         return Button { controller.pressTile(feature) } label: {
             NotchTile(feature: feature, conversion: conversion, selected: active)
         }
@@ -236,20 +244,6 @@ private struct NotchTileStyle: ButtonStyle {
             .animation(reduceMotion ? nil : (configuration.isPressed ? .easeOut(duration: 0.07)
                 : .spring(duration: 0.32, bounce: 0.36)), value: configuration.isPressed)
             .onHover { hovering = $0 }
-    }
-}
-
-// Resize the window once. Only its contents move during the hover animation.
-private struct NotchSlide: ViewModifier {
-    let glancing: Bool
-    @State private var visible = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .offset(y: glancing && !visible && !reduceMotion ? -54 : 0)
-            .animation(reduceMotion || !glancing ? nil : .easeOut(duration: 0.22), value: visible)
-            .onChange(of: glancing, initial: true) { _, active in visible = active }
     }
 }
 

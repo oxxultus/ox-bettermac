@@ -44,8 +44,7 @@ final class NotchController: ObservableObject {
     var expanded: Bool { detailHeight > 0 }
     @Published private(set) var grid = NotchGrid(features: [], screenWidth: 800)
     private var outsideClick: Any?
-    private let panel = NotchPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless],
-                                backing: .buffered, defer: false)
+    private let panel = NotchPanel()
     private var subscriptions = Set<AnyCancellable>()
     private var dismissal: Task<Void, Never>?
     private let model: AppModel
@@ -56,8 +55,6 @@ final class NotchController: ObservableObject {
     init(model: AppModel, look: MacLook) {
         self.model = model
         self.look = look
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -67,6 +64,11 @@ final class NotchController: ObservableObject {
         panel.isMovable = false
         let host = NotchHost(rootView: NotchView(controller: self, model: model, look: look, conversion: model.conversion))
         host.controller = self
+        panel.onOpen = { [weak self] in
+            guard let self, self.mode == .glance || self.mode == .resting else { return false }
+            self.show(.tools)
+            return true
+        }
         panel.onEscape = { [weak self] in self?.back() }
         host.sizingOptions = []
         host.registerForDraggedTypes([.fileURL])
@@ -312,19 +314,14 @@ final class NotchController: ObservableObject {
     }
 }
 
-private final class NotchPanel: NSPanel {
-    var interactive = false
-    var onEscape: (() -> Void)?
-    override var canBecomeKey: Bool { interactive }
-    override func cancelOperation(_ sender: Any?) { onEscape?() }
-}
-
 private final class NotchHost: NSHostingView<NotchView> {
     weak var controller: NotchController?
     private var tracking: NSTrackingArea?
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        if let tracking { removeTrackingArea(tracking) }
+        // inVisibleRect automatically follows a resize. Replacing it can generate
+        // another exit/enter pair while the pointer has never left the notch.
+        guard tracking == nil else { return }
         let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                   owner: self, userInfo: nil)
         addTrackingArea(area)

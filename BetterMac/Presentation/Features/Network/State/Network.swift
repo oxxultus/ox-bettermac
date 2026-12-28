@@ -15,6 +15,9 @@ struct SpeedTestSample: Identifiable, Codable {
 }
 
 extension AppModel {
+    var wifiConnected: Bool { wifiEnabled && wifiRate > 0 }
+    var hasNetworkLink: Bool { ethernetConnected || wifiConnected }
+
     var liveDownloadMbps: Double? { trafficHistory.last?.received }
     var liveUploadMbps: Double? { trafficHistory.last?.sent }
 

@@ -37,6 +37,10 @@ from pathlib import Path
 planned, signed = [plistlib.loads(Path(f).read_bytes()) for f in sys.argv[1:]]
 if signed != planned:
     raise SystemExit("Signed network entitlements differ from request")
+if Path(sys.argv[1]).stem == "BetterMac":
+    app_id = signed["com.apple.application-identifier"]
+    if signed.get("keychain-access-groups") != [app_id]:
+        raise SystemExit("Missing private WireGuard keychain group in signed app")
 PY
 done
 verify "$app/Contents/PlugIns/BetterMacWidget.appex"

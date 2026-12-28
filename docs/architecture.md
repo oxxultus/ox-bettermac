@@ -91,12 +91,13 @@ macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Vi
 
 [배터리 제어 기록](battery-control.md) · [헬퍼 교체와 복구](helper-build-isolation.md) · [팬 안전 점검](fan-lifecycle.md)
 
-## 네트워크와 VPN
+## 네트워크 및 VPN
 
-[네트워크 화면](../BetterMac/Presentation/Features/Network/Views/NetworkView.swift)은 인터넷 측정과 VPN을 나눕니다. 노치에서 VPN을 열 때도 같은 화면을 사용합니다. 네트워크 기능을 끄면 해당 화면과 주기적인 상태 조회가 사라집니다. 기존 연결을 자동으로 해제하지 않습니다.
+[네트워크 화면](../BetterMac/Presentation/Features/Network/Views/NetworkView.swift)은 유선·Wi-Fi 상태와 속도 측정, VPN 프로필을 함께 보여 줍니다. 속도 측정은 macOS의 현재 경로를 따르므로 분할 터널에서는 측정 대상이 VPN을 거치지 않을 수 있습니다. 네트워크 기능을 끄면 해당 화면과 주기적인 상태 조회가 사라집니다. 기존 연결을 자동으로 해제하지 않습니다.
 
-- [VPNKit](../VPN/App/Workspace.swift)은 VPN 화면을 처음 열 때 상태 모델을 만들고, 화면이 보일 때만 주기적으로 상태를 읽습니다. [모델](../VPN/App/Model.swift)에서 프로필 저장, 연결 요청, OS가 보고한 상태를 따로 확인하세요.
-- [WireGuard 어댑터](../VPN/App/VPN.swift)는 BetterMac 터널 ID만 대상으로 삼습니다. [키체인](../VPN/App/Vault.swift)에 저장한 설정은 연결 시 메모리로 전달합니다. [시스템 확장](../VPN/Tunnel/PacketTunnelProvider.swift)은 앱 번들에 포함되며 Rust [구성 분석](../VPN/crates/core)과 [BoringTun 연동](../VPN/crates/runtime)을 사용합니다.
+- [VPNKit](../VPN/App/Workspace.swift)은 네트워크 화면과 [노치의 VPN 목록](../VPN/App/QuickControls.swift)이 상태 모델을 공유합니다. 네트워크 화면을 열 때마다 WireGuard 확장 승인을 확인합니다. ‘나중에’를 선택하면 다음에 화면을 열 때까지 자동 안내를 보류합니다. 노치의 펼침과 상태 조회만으로 연결하거나 확장을 등록하지 않습니다. [모델](../VPN/App/Model.swift)에서 프로필 저장, 연결 요청, OS가 보고한 상태를 따로 확인하세요.
+- 노치의 최근 연결 버튼은 연결 성공을 확인한 프로필의 식별자 하나를 사용합니다. 다른 WireGuard 프로필이 사용 중이면 차단하고, 사용 중인 경로와 겹치면 상세 화면에서 확인하도록 합니다. VPN 목록에서 개별 연결을 제어하는 동안 인터넷 속도 측정도 가능합니다.
+- [WireGuard 어댑터](../VPN/App/VPN.swift)는 BetterMac 터널 ID만 대상으로 삼습니다. [키체인](../VPN/App/Vault.swift)에 저장한 설정은 연결 시 메모리로 전달합니다. 배포 서명에서 메인 앱의 전용 키체인 그룹을 지정하고 프로비저닝 프로파일의 허용 범위를 검사합니다. [시스템 확장](../VPN/Tunnel/PacketTunnelProvider.swift)은 앱 번들에 포함되며 Rust [구성 분석](../VPN/crates/core)과 [BoringTun 연동](../VPN/crates/runtime)을 사용합니다.
 - L2TP/IPsec은 [macOS 네트워크 서비스](../VPN/App/MacL2TP.swift)가 제어합니다. [프로필 삭제 서비스](../VPN/ProfileAgent)는 현재 사용자와 양쪽 서명을 확인합니다. BetterMac에서 만든 연결 해제 상태의 프로필만 재검사 후 삭제합니다. Tailscale은 [서명 확인을 거친 로컬 앱](../VPN/App/Mesh.swift)에 요청합니다.
 - 검증에는 `bash scripts/verify-vpn.sh --screenshots`를 사용합니다. 테스트 프로필과 메모리 내 패킷만 사용합니다. 실제 확장 승인, 원격 서버 연결, 기기 관리의 프로필 설치와 삭제는 별도 검증 대상입니다.
 - [배포 전 검사](../scripts/prepare-vpn-signing.py)는 앱과 터널의 Developer ID 프로파일 및 인증서 일치 여부를 확인합니다. 두 파일 모두 저장소 밖 또는 무시되는 `.build/signing/`에 보관합니다. 개발자 계정에 연결해 새 인증서를 만들지 않습니다.

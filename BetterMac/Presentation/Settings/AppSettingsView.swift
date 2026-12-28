@@ -111,7 +111,7 @@ struct AppSettingsView: View {
                         Button(item.title) { document = item }
                     }
                 }
-                Text("인터넷 연결 없이 읽을 수 있습니다. 측정 기록은 네트워크에서 삭제할 수 있습니다.")
+                Text("인터넷 연결 없이 읽을 수 있습니다. 측정 기록은 ‘네트워크 및 VPN’에서 삭제할 수 있습니다.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             BuildInfoView()

@@ -20,7 +20,7 @@ enum Feature: String, CaseIterable, Identifiable {
         case .battery: "볼트"
         case .display: "프리즘"
         case .turbine: "터빈"
-        case .network: "네트워크"
+        case .network: "네트워크 및 VPN"
         case .caffeine: "졸피뎀"
         case .conversion: "파일 변환"
         case .translation: "번역"

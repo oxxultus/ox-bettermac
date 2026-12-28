@@ -1,3 +1,4 @@
+import VPNKit
 import SwiftUI
 
 struct SummaryTimerCard: View {
@@ -75,6 +76,7 @@ struct SummaryTimerCard: View {
 }
 
 struct SummaryNetworkCard: View {
+    @EnvironmentObject private var controller: NotchController
     @ObservedObject var model: AppModel
     let compact: Bool
 
@@ -86,13 +88,17 @@ struct SummaryNetworkCard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                SummaryHeading(feature: .network, title: "네트워크", color: .blue)
+                SummaryHeading(feature: .network, title: Feature.network.title, color: .blue)
                 Spacer(minLength: 0)
-                Text("실시간 · Mbps").font(.caption).foregroundStyle(.secondary)
+                VPNQuickControls(expanded: false, showList: {
+                    controller.setExpanded(true)
+                }, openApp: {
+                    controller.open(.network)
+                })
             }
             HStack(spacing: compact ? 12 : 24) {
-                metric("수신", value: model.liveDownloadMbps, symbol: "arrow.down.left", color: .blue, key: \.received)
-                metric("송신", value: model.liveUploadMbps, symbol: "arrow.up.right", color: .teal, key: \.sent)
+                metric("실시간 수신 · Mbps", value: model.liveDownloadMbps, symbol: "arrow.down.left", color: .blue, key: \.received)
+                metric("실시간 송신 · Mbps", value: model.liveUploadMbps, symbol: "arrow.up.right", color: .teal, key: \.sent)
             }
             .frame(maxHeight: .infinity)
             if model.isTestingSpeed {
@@ -125,7 +131,7 @@ struct SummaryNetworkCard: View {
                         .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 9))
                 }
                 .buttonStyle(.plain)
-                .disabled(!model.isTestingSpeed && !model.wifiEnabled && !model.ethernetConnected)
+                .disabled(!model.isTestingSpeed && !model.hasNetworkLink)
                 .help(model.isTestingSpeed ? "측정 취소" : "Cloudflare에 접속 IP가 전달되며 약 45 MB를 사용합니다.")
             }
             .padding(.top, 6)

@@ -13,6 +13,7 @@ TUNNEL = APP + '.tunnel'
 NETWORK = 'com.apple.developer.networking.networkextension'
 INSTALL = 'com.apple.developer.system-extension.install'
 PACKET = 'packet-tunnel-provider-systemextension'
+KEYCHAIN = 'keychain-access-groups'
 
 
 def require(ok, message):
@@ -51,9 +52,16 @@ def prepare(stage, team, identity):
         ent[NETWORK] = [PACKET]
         if bundle == APP:
             ent[INSTALL] = True
+            # Never let the shared widget container determine the default keychain group.
+            # Only the main app stores WireGuard keys. Authorize its exact application ID.
+            ent[KEYCHAIN] = [ent['com.apple.application-identifier']]
         for key, value in ent.items():
             if key == NETWORK:
                 require(PACKET in allowed.get(key, []), f'Missing packet tunnel capability on {bundle}')
+            elif key == KEYCHAIN:
+                groups = allowed.get(key, [])
+                require(bundle == APP and (team + '.' + APP in groups or team + '.*' in groups),
+                        f'Missing private keychain access on {bundle}')
             elif not key.startswith('com.apple.security.'):
                 require(allowed.get(key) == value, f'Missing {key} on {bundle}')
         items.append((destination, payload, name, ent))

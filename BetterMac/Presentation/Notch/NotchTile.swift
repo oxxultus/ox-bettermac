@@ -24,9 +24,9 @@ struct NotchTile: View {
             let online = model.displayID != 0
             return ("sun.max", online ? "\(Int(model.brightness.rounded()))%" : "연결 대기", .orange, online && model.brightness > 0)
         case .network:
-            let name = model.ethernetConnected && model.wifiRate == 0 ? model.ethernetName : model.networkName
+            let name = model.ethernetConnected && !model.wifiConnected ? model.ethernetName : model.networkName
             return ("network", model.isTestingSpeed ? "측정 중" : name, .green,
-                    model.ethernetConnected || (model.wifiEnabled && model.wifiRate > 0))
+                    model.hasNetworkLink)
         case .conversion:
             let value = switch conversion.stage {
             case .empty: "파일 선택"
@@ -62,7 +62,7 @@ struct NotchTile: View {
             }
             Spacer(minLength: 5)
             Text(feature.quickTitle)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: feature == .network ? 12 : 13, weight: .semibold))
                 .lineLimit(1)
             Text(info.value)
                 .font(.system(size: 11, weight: .medium))

@@ -29,7 +29,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       // Settings starts the provider without the app's ephemeral key material.
       // Never fall back to a different profile or persist the configuration here.
       guard let options, !options.isEmpty else {
-        completionHandler(Notice("WireGuard는 BetterMac의 네트워크 → VPN에서 프로필을 선택하고 연결하세요."))
+        completionHandler(Notice("WireGuard는 BetterMac의 네트워크 및 VPN에서 프로필을 선택하고 연결하세요."))
         return
       }
       guard self.plan == nil, let proto = self.protocolConfiguration as? NETunnelProviderProtocol,

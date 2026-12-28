@@ -1,7 +1,7 @@
 import Foundation
 
 /// IDs are never inferred from display names. Only WireGuard IDs enter ProfileStore.
-enum ProfileID: Hashable, Identifiable {
+enum ProfileID: Hashable, Identifiable, Codable {
   var id: Self { self }
   case wireGuard(UUID)
   case l2tp(String)

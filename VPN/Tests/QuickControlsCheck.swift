@@ -1,0 +1,62 @@
+import Foundation
+
+@MainActor func checkQuickVPN(_ bytes: Data) async throws {
+  let suite = "BetterMacVPNTest." + UUID().uuidString
+  let defaults = UserDefaults(suiteName: suite)!
+  defer { defaults.removePersistentDomain(forName: suite) }
+  let store = TestStore(bytes: bytes)
+  let first = Profile(id: UUID(), name: "First", starred: false, plan: try Plan.inspect(bytes))
+  let other = Profile(id: UUID(), name: "Other", starred: false, plan: first.plan)
+  try store.insert(first, config: bytes)
+  try store.insert(other, config: bytes)
+  let l2tp = TestL2TP()
+  let vpn = TestVPN()
+  let mesh = TestMesh(Tailnet(state: .stopped, name: "Test", local: nil, peers: [], warnings: 0))
+  func create() -> Model {
+    Model(store: store, vpn: vpn, mesh: mesh, l2tp: l2tp, installer: TestInstaller(),
+          favoriteStore: TestFavorites(), recentDefaults: defaults)
+  }
+  let model = create()
+  await model.start()
+  let wg = ProfileID.wireGuard(other.id)
+  precondition(model.quickTarget == nil && model.quickAction(for: wg) == .setup)
+  await model.performQuick(.connect, for: wg)
+  precondition(vpn.starts == 0 && model.recentID == nil)
+  await model.checkExtension()
+  await model.performQuick(.connect, for: wg)
+  precondition(vpn.starts == 1 && model.recentID == wg && model.quickTarget?.online == true)
+  precondition(model.quickAction(for: .wireGuard(first.id)) == .blocked)
+  await model.performQuick(.connect, for: .wireGuard(first.id))
+  await model.performQuick(.connect, for: wg)
+  precondition(vpn.starts == 1 && model.link == .online)
+  await model.performQuick(.disconnect, for: wg)
+  await model.performQuick(.disconnect, for: wg)
+  precondition(model.link == .idle && model.quickTarget?.id == wg)
+  let reopened = create()
+  await reopened.start()
+  await reopened.checkExtension()
+  precondition(reopened.quickTarget?.id == wg && vpn.starts == 1)
+  reopened.remove(other)
+  precondition(reopened.quickTarget == nil && reopened.recentID == nil)
+  await reopened.performQuick(.connect, for: wg)
+  precondition(vpn.starts == 1)
+  await reopened.performQuick(.connect, for: .tailscale)
+  precondition(reopened.recentID == .tailscale && reopened.meshOn)
+  await reopened.performQuick(.disconnect, for: .tailscale)
+  precondition(!reopened.meshOn && reopened.recentID == .tailscale)
+  let service = ProfileID.l2tp("demo")
+  await l2tp.set([L2TPProfile(id: "demo", name: "Example", state: .disconnected, routes: ["10.24.0.0/24"])])
+  await reopened.refreshL2TP()
+  await reopened.performQuick(.connect, for: service)
+  precondition(reopened.recentID == .tailscale, "Submission does not prove connection")
+  await l2tp.set([L2TPProfile(id: "demo", name: "Example", state: .connected, routes: ["10.24.0.0/24"])])
+  await reopened.refreshL2TP()
+  precondition(reopened.recentID == service && reopened.quickAction(for: service) == .disconnect)
+  precondition(reopened.quickAction(for: .wireGuard(first.id)) == .review)
+  await reopened.performQuick(.connect, for: .wireGuard(first.id))
+  precondition(vpn.starts == 1)
+  await reopened.performQuick(.disconnect, for: service)
+  let commands = await l2tp.commands
+  precondition(commands.map(\.action) == [.connect, .disconnect])
+  print("Passed: notch VPN actions, persisted success, deletion, stale clicks and overlapping routes")
+}
