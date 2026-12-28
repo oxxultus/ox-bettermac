@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BetterMac — 노치와 위젯으로 맥을 제어하세요</title>
-  <meta name="description" content="Apple Silicon Mac에서 밝기를 조절하고, 네트워크 속도와 배터리를 확인하세요. 데스크탑 위젯을 추가하고 Apple 공증을 받은 DMG로 설치할 수 있습니다.">
+  <meta name="description" content="Apple Silicon Mac에서 밝기를 조절하고, VPN을 연결하고 네트워크 속도와 배터리를 확인하세요. 데스크탑 위젯을 추가하고 Apple 공증을 받은 DMG로 설치할 수 있습니다.">
   <meta property="og:title" content="BetterMac — 노치와 위젯으로 맥을 제어하세요">
   <meta property="og:description" content="자주 쓰는 설정을 내 방식대로 배치하는 Apple Silicon용 노치 앱.">
   <meta property="og:image" content="https://oxxultus.github.io/ox-bettermac/assets/notch.png">
@@ -36,12 +36,12 @@
           <h1 id="headline">내 맥의 제어판을<br><span>원하는 자리에.</span></h1>
           <p>화면 상단의 눈을 클릭해 배터리와 팬을 확인하세요. 복사한 문장은 바로 번역하고, 사진이나 문서는 끌어 놓아 변환하세요.</p>
           <div class="actions">
-            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.6/BetterMac-0.7.6-arm64.dmg">
+            <a class="primary" href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>DMG 다운로드
             </a>
             <a class="guide" href="#install">설치 방법 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
-          <small>v0.7.6 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
+          <small>v0.8.0 <span>·</span> Apple Silicon <span>·</span> macOS 14 이상 <span>·</span> Apple 공증 완료</small>
         </div>
         <figure aria-label="예시 데이터로 본 BetterMac 앱 화면">
           <div class="screens">
@@ -61,9 +61,9 @@
       <div>
         <h2 id="notch-title">화면 위에<br>작은 두 눈.</h2>
         <p class="lead">화면 상단 중앙의 눈을 클릭하고 원하는 기능을 누르세요. 바로 아래에서 충전 상한과 팬, 잠자기 방지, 밝기, 네트워크를 조절하거나 파일 변환과 번역을 시작할 수 있습니다.</p>
-        <p>모양과 노치의 미리보기에서 −로 숨기고 +로 추가하세요. 좌우 화살표로 순서를 바꿉니다. 앱과 노치는 블랙, 라이트, 시스템 모드를 지원합니다. 기본 아이콘은 D1 티타늄입니다. 앱과 실행 중인 Dock에서는 12가지 색을 바꿔 쓸 수 있어요.</p>
+        <p>모양과 노치의 미리보기에서 −로 숨기고 +로 추가하세요. 좌우 화살표로 순서를 바꿉니다. 앱과 노치는 블랙, 라이트, 시스템 모드를 지원합니다. 모양과 노치에서 리퀴드 글래스를 켜면 macOS 26 이상에서는 시스템 글래스 효과가, 이전 버전에서는 반투명 배경이 적용됩니다. 기본 아이콘은 D1 티타늄입니다. 앱과 실행 중인 Dock에서는 12가지 색을 바꿔 쓸 수 있어요.</p>
         <p>일반 설정에서 쓰지 않는 기능을 끄면 사이드바, 개요, 노치에서도 사라집니다. 빠른 제어에서만 숨기면 기능은 계속 작동합니다. 노치를 끄면 Dock에서 앱을 열 수 있습니다.</p>
-        <a class="guide" href="assets/notch-motion.mp4">노치 조작 영상 보기 · 6초 <span aria-hidden="true">↗</span></a>
+        <a class="guide" href="assets/notch-motion.mp4">노치 조작 영상 보기 · 6초 · 글래스 적용 전 <span aria-hidden="true">↗</span></a>
       </div>
       <img class="appearance" src="assets/appearance.png" loading="lazy" width="1560" height="2264" alt="모양과 노치에서 화면, 강조 색상, 외장 디스플레이와 아이콘을 선택하는 화면">
     </section>
@@ -118,7 +118,7 @@
         </article>
         <article>
           <svg class="blue" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24V8m-4 4 4-4 4 4m16-4v16m-4-4 4 4 4-4M12 22l3-12 3 12 2-7"/></svg>
-          <h3>네트워크</h3><p>지금 오가는 데이터와 인터넷 속도 측정 결과를 따로 표시합니다. 속도 측정은 Cloudflare에 연결해 회당 약 45 MB를 사용합니다. 최근 30건은 Mac에 저장되며 직접 지울 수 있어요.</p>
+          <h3>네트워크와 VPN</h3><p>노치에서 <a href="assets/vpn.png">VPN 프로필 목록</a>을 열어 WireGuard와 L2TP/IPsec을 연결하세요. 인터넷 속도 측정은 Cloudflare에 연결해 회당 약 45 MB를 사용합니다. 최근 30건은 Mac에서 직접 지울 수 있어요.</p>
         </article>
         <article>
           <svg class="purple" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 9h19v10a7 7 0 0 1-7 7h-5a7 7 0 0 1-7-7Zm19 2h2a4 4 0 0 1 0 8h-2M9 3v2m5-2v2m5-2v2"/></svg>
@@ -144,14 +144,19 @@
         <p class="lead">Developer ID로 서명하고 Apple 공증을 받은 설치 파일입니다. Xcode 없이 사용할 수 있습니다.</p>
         <p><strong>0.5.4 이하를 사용 중이라면</strong> 기존 앱을 종료하고 DMG로 한 번 교체하세요. 업데이트 주소가 바뀌어 0.5.5부터 앱에서 다음 버전을 받을 수 있습니다.</p>
         <div class="policy-links"><a href="privacy.html"><strong>개인정보 처리방침</strong></a><a href="terms.html">이용약관</a></div>
-        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.6">v0.7.6 릴리스 정보 <span aria-hidden="true">↗</span></a>
+        <a class="guide" href="https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.0">v0.8.0 릴리스 정보 <span aria-hidden="true">↗</span></a>
       </div>
       <div class="steps">
         <ol class="install-list">
-          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.6/BetterMac-0.7.6-arm64.dmg">BetterMac 0.7.6 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
+          <li><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.0/BetterMac-0.8.0-arm64.dmg">BetterMac 0.8.0 DMG</a>를 다운로드하고 더블 클릭하세요.</li>
           <li>BetterMac을 응용 프로그램 폴더로 끌어 놓고, 기존 앱이 있으면 ‘대치’를 선택하세요.</li>
           <li>BetterMac을 처음 열면 기능별 설명을 읽고 사용할 기능을 선택한 후 ‘다음’과 ‘설정 완료’를 누르세요. 기존 사용자는 일반 설정에서 안내를 다시 볼 수 있습니다.</li>
         </ol>
+        <details>
+          <summary>VPN은 어떻게 연결하나요?</summary>
+          <p>응용 프로그램 폴더에 설치한 BetterMac에서 네트워크 → VPN → 프로필 추가를 여세요. WireGuard는 피어가 하나인 64 KB 이하의 .conf 파일을 가져올 수 있습니다. VPN 도구 → VPN 설정 → 초기 설정에서 확장 허용을 요청하세요. macOS에서 확장과 VPN 구성을 승인해야 합니다.</p>
+          <p>서버는 직접 준비하세요. L2TP/IPsec은 macOS 프로필을 사용하고, Tailscale 연동에는 Tailscale 앱이 필요합니다. 업데이트만으로 연결되지는 않습니다. <a href="https://github.com/oxxultus/ox-bettermac#vpn">연결 방법과 보관 안내</a></p>
+        </details>
         <details>
           <summary>다른 앱에서 선택한 문장도 번역할 수 있나요?</summary>
           <p>macOS 서비스를 지원하는 앱에서 문장을 선택한 뒤 ‘서비스 → BetterMac으로 번역’을 누르세요. 원문과 결과는 앱 창과 노치에서 공유하며 번역 기록을 파일에 저장하지 않습니다. macOS 15 이상에서 일반 설정 → 기능 관리 → 번역을 켜야 합니다.</p>
