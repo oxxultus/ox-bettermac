@@ -3,7 +3,7 @@
   <h1>BetterMac</h1>
   <p><strong>Mac의 충전 상한과 팬 속도를 노치에서 바로 조절하세요</strong><br>
   노치에서 문장을 바로 번역하고, 사진이나 문서를 끌어 놓아 변환하세요.</p>
-  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg"><strong>0.7.5 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
+  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.6/BetterMac-0.7.6-arm64.dmg"><strong>0.7.6 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/notch.png">
     <img src="docs/assets/notch-light.png" alt="노치 빠른 제어에서 배터리 상태 또는 잠자기 방지 타이머를 펼친 화면" width="660">
@@ -13,7 +13,7 @@
 
 **Apple Silicon · macOS 14 이상 · SwiftUI · 한국어**
 
-Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.5)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.7.6)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
 
 ## 개인정보와 이용약관
 
@@ -32,7 +32,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 [노치 조작 영상 · 6초](https://oxxultus.github.io/ox-bettermac/assets/notch-motion.mp4) · [디자인 미리보기](design/BetterMac-Motion.png) · [OpenPencil 원본](design/BetterMac-Motion.fig)
 
 - **노치** — 화면 상단 중앙에 마우스를 올리면 눈이 포인터를 따라갑니다. 눈을 클릭해 빠른 제어를 여세요. 배터리, 터빈, 잠자기 방지, 밝기, 네트워크, 파일 변환, 번역 중 하나를 누르면 아래로 조작부가 펼쳐집니다. 한 번 더 누르면 접힙니다.
-- **노치 접기** — 열린 카드를 다시 누른 뒤 아래 손잡이를 클릭하거나 위로 미세요. 짧게 당기면 손잡이가 제자리로 돌아옵니다. macOS에서 **동작 줄이기**를 켜면 카드를 한 번에 표시합니다.
+- **노치 접기** — ×로 노치 전체를 닫거나 Esc로 세부 설정과 조작부를 차례로 접으세요. 카드가 접힌 상태에서는 아래 손잡이를 클릭하거나 위로 밀어 닫을 수 있습니다. 노치가 접히는 중 다시 가리키면 그 자리에서 열립니다. macOS에서 **동작 줄이기**를 켜면 카드를 한 번에 표시합니다.
 - **빠른 제어** — **모양과 노치 → 노치 빠른 제어**에서 표시 항목과 순서를 바꾸세요. 미리보기의 −로 숨기고 +로 다시 추가하세요. 화살표로 순서를 바꿀 수 있습니다. 숨긴 기능도 계속 작동합니다. 노치도 시스템 설정·라이트·블랙을 따릅니다.
 - **세부 조작** — 아래쪽 ∨를 누르거나 잠시 가리키면 프리셋과 추가 옵션이 펼쳐집니다. 포인터만 올려도 설정값은 그대로입니다. 노치 왼쪽 설정 버튼은 모양과 노치를, 열린 노치의 눈은 앱 개요를 엽니다. 노치를 끄면 Dock에서 앱을 열 수 있습니다. 종료는 **일반 설정 → 앱 실행**에서 할 수 있습니다.
 - **[바로 번역](#translate)** — 복사한 문장을 노치에서 바로 번역하세요. macOS 15 이상이 필요합니다.
@@ -113,7 +113,7 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 
 **0.5.4 이하에서 업데이트할 때**는 기존 앱을 종료하고 아래 DMG로 한 번 교체하세요. 저장소 이전으로 업데이트 주소가 바뀌었습니다. 0.5.5부터는 앱에서 다음 버전을 받을 수 있습니다.
 
-1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.5/BetterMac-0.7.5-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
+1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.7.6/BetterMac-0.7.6-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
 2. 응용 프로그램에서 BetterMac을 엽니다. 처음 실행하면 설명을 읽고 사용할 기능을 고른 뒤 **다음 → 설정 완료**를 누르세요. 선택한 기능에 필요한 헬퍼 등록을 요청합니다. macOS가 요청하면 관리자 승인과 백그라운드 실행 허용을 완료하세요.
 3. 앱 사이드바 하단이나 **일반 설정 → 앱 업데이트**에서 **업데이트 확인**을 누릅니다. 새 버전이 있으면 같은 자리에 파란색 **다운로드** 버튼이 나타납니다. 다운로드 후 **설치 및 재실행**을 선택합니다. 앱이 다시 열리면 필요한 헬퍼 업데이트를 함께 시도합니다.
 
@@ -140,7 +140,7 @@ cd ox-bettermac
 bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 ```
 
-[0.7.5 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.7.5.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
+[0.7.6 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.7.6.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
 
 기본 빌드는 앱과 내장 헬퍼의 arm64 아키텍처, 로컬 서명을 검사합니다. 화면, 네트워크, 잠자기 방지, 배터리 정보부터 사용할 수 있습니다. 팀 서명이 없는 빌드에서는 관리자 헬퍼를 설치할 수 없습니다.
 
