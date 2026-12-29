@@ -10,30 +10,29 @@ struct FanSpeedOverviewCard: View {
                 ContentUnavailableView("팬 정보를 기다리는 중", systemImage: "fan", description: Text("Fan Helper에서 회전 속도를 불러오고 있습니다."))
                     .frame(maxWidth: .infinity, minHeight: 90)
             } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: min(max(fans.count, 1), 3)), spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 275), spacing: 14)], spacing: 16) {
                     ForEach(fans) { fan in
                         let span = max(fan.maximumRPM - fan.minimumRPM, 1)
                         let progress = min(max(Double(fan.currentRPM - fan.minimumRPM) / Double(span), 0), 1)
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 10) {
-                                Image(systemName: "fan.fill")
-                                    .font(.title2)
-                                    .foregroundStyle(Color.accentColor)
-                                    .rotationEffect(.degrees(Double(fan.currentRPM % 360)))
-                                    .animation(reduceMotion ? nil : .linear(duration: 0.6), value: fan.currentRPM)
+                                SummarySpinningFan(rpm: fan.currentRPM)
+                                    .frame(width: 38, height: 38).foregroundStyle(.teal)
+                                    .padding(10).background(Color.teal.opacity(0.09), in: Circle())
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(fan.name).font(.subheadline.weight(.semibold))
+                                    Text(fan.name == "팬" ? "팬 \(fan.id + 1)" : fan.name).font(.subheadline.weight(.semibold))
                                     Text("\(fan.currentRPM.formatted()) RPM")
-                                        .font(.title3.weight(.bold)).monospacedDigit()
+                                        .font(.system(size: 20, weight: .semibold, design: .rounded)).monospacedDigit().fixedSize()
                                 }
-                                Spacer()
+                                Spacer(minLength: 0)
                                 Text("\(Int(progress * 100))%")
                                     .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                             }
                             GeometryReader { geometry in
                                 ZStack(alignment: .leading) {
                                     Capsule().fill(Color.secondary.opacity(0.14))
-                                    Capsule().fill(Color.accentColor.gradient)
+                                    Capsule().fill(Color.teal.gradient)
                                         .frame(width: geometry.size.width * progress)
                                 }
                             }
@@ -46,9 +45,7 @@ struct FanSpeedOverviewCard: View {
                             }
                             .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
                         }
-                        .padding(14)
-                        .background(Color.secondary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.07)) }
+                        .padding(8)
                     }
                 }
             }

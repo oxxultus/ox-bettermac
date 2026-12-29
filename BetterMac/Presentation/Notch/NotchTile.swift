@@ -4,7 +4,7 @@ import SwiftUI
 struct NotchTile: View {
     let feature: Feature
     @ObservedObject var conversion: FileConversion
-    var selected = false
+    var vpn: (count: Int, status: String)? = nil
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var look = MacLook.shared
@@ -13,13 +13,18 @@ struct NotchTile: View {
         switch feature {
         case .battery:
             let known = model.batteryPowerState != .unknown
-            let value = known ? "\(model.batteryLevel)% \(model.batteryPowerStatus)" : "확인 중"
+            let status = model.batteryPowerState == .adapter ? "어댑터" : model.batteryPowerStatus
+            let value = known ? "\(model.batteryLevel)% \(status)" : "확인 중"
             return ("battery.75percent", value, model.batteryPowerState.color, known)
         case .turbine:
             let rpm = model.fanHelperResponsive ? model.fans.map(\.currentRPM).max() : nil
             return ("fan", rpm.map { "\($0.formatted()) RPM" } ?? "확인 중", .teal, (rpm ?? 0) > 0)
+        case .network:
+            let online = (vpn?.count ?? 0) > 0
+            return (online ? "checkmark.shield.fill" : "shield", vpn?.status ?? "확인 중",
+                    Color(rgb: scheme == .dark ? 0x5EE4B4 : 0x06BF88), online)
         case .caffeine:
-            return ("cup.and.saucer", model.preventSleep ? "켜짐" : "꺼짐", .indigo, model.preventSleep)
+            return ("cup.and.saucer", model.preventSleep ? (model.preventSleepUntil == nil ? "항상 켜기" : model.preventSleepStatus) : "꺼짐", .indigo, model.preventSleep)
         case .display:
             let online = model.displayID != 0
             return ("sun.max", online ? "\(Int(model.brightness.rounded()))%" : "연결 대기", .orange, online && model.brightness > 0)
@@ -39,10 +44,10 @@ struct NotchTile: View {
 
     var body: some View {
         let info = reading
-        let color = info.lit ? scheme.notchTint(info.tint) : Color.secondary
-        let accent = scheme.notchTint(look.tint)
+        let action = feature == .conversion || feature == .translation
+        let active = action ? scheme.controlTint(rgb: look.accent) : scheme.notchTint(info.tint)
+        let color = info.lit ? active : Color.secondary
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-        let neutral = scheme == .light ? Color.white : Color.white.opacity(0.075)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 4) {
                 color
@@ -58,20 +63,27 @@ struct NotchTile: View {
             }
             Spacer(minLength: 5)
             Text(feature.quickTitle)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .lineLimit(1)
-            Text(info.value)
-                .font(.system(size: 11, weight: .medium))
+            Group {
+                if feature == .caffeine, model.preventSleep, let end = model.preventSleepUntil {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(SummaryTimerCard.clock(end.timeIntervalSince(context.date)))
+                    }
+                } else {
+                    Text(info.value)
+                }
+            }
+                .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1).truncationMode(.middle)
                 .padding(.top, 5).help(info.value)
         }
         .padding(12)
-        .frame(maxWidth: .infinity).frame(height: 106)
-        .background(accent.opacity(selected ? 0.105 : 0), in: shape)
-        .background(neutral, in: shape)
-        .overlay { shape.strokeBorder(selected ? accent : Color.primary.opacity(0.10)) }
+        .frame(maxWidth: .infinity).frame(height: NotchLayout.tile)
+        .background(scheme.panelCard, in: shape)
+        .overlay { shape.strokeBorder(Color.primary.opacity(0.11)) }
         .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(feature.quickTitle), \(info.value)")

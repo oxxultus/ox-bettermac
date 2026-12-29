@@ -12,7 +12,7 @@ private struct UpdateCard: View {
                     get: { updates.automaticallyChecks }, set: updates.setAutomaticChecks
                 ))
                 Spacer()
-                AppUpdateButton()
+                AppUpdateButton().buttonStyle(PanelActionStyle())
             }
             Text(updates.message)
                 .font(.caption)
@@ -71,6 +71,13 @@ private struct AppManagementCard: View {
 }
 
 struct AppSettingsView: View {
+    private enum Tab: String, CaseIterable {
+        case features = "기능 관리"
+        case launch = "실행 및 업데이트"
+        case about = "앱 정보 및 관리"
+    }
+    @State private var tab = Tab.features
+
     @EnvironmentObject private var model: AppModel
     @State private var document: LegalDocument?
     @State private var guide = false
@@ -78,43 +85,53 @@ struct AppSettingsView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            HStack {
-                Text("기능을 하나씩 살펴보고 설정할 수 있습니다.").foregroundStyle(.secondary)
-                Spacer()
-                Button("기능 안내 다시 보기") { guide = true }
-            }
-            .sheet(isPresented: $guide) { SetupGuide().environmentObject(model) }
-            FeatureManagementCard()
-            UpdateCard()
-            AppManagementCard(model: model)
-            DashboardCard(title: "앱 실행", symbol: "power", minimumHeight: 0, helpText: "노치를 끄면 앱을 다시 열 수 있도록 Dock에 BetterMac을 표시합니다.") {
-                Toggle("로그인할 때 BetterMac 열기", isOn: Binding(
-                    get: { model.launchAtLogin },
-                    set: { model.setLaunchAtLogin($0) }
-                ))
-                Toggle("노치 사용 중 Dock 아이콘 숨기기", isOn: Binding(
-                    get: { look.notch && model.hideDockIcon },
-                    set: { model.hideDockIcon = $0 }
-                )).disabled(!look.notch)
-                if !look.notch {
-                    Text("노치가 꺼져 있어 Dock에 BetterMac이 표시됩니다.").foregroundStyle(.secondary)
-                }
+            PanelTabs(selection: $tab)
+            switch tab {
+            case .features:
                 HStack {
+                    Text("기능을 하나씩 살펴보고 설정할 수 있습니다.").foregroundStyle(.secondary)
                     Spacer()
-                    Button("BetterMac 종료") { NSApp.terminate(nil) }
-                        .disabled(model.helperBatchStage != nil)
+                    Button("기능 안내 다시 보기") { guide = true }.buttonStyle(PanelActionStyle())
                 }
-            }
-            DashboardCard(title: "개인정보 및 약관", symbol: "hand.raised", minimumHeight: 0) {
-                HStack(spacing: 16) {
-                    ForEach([LegalDocument.privacy, .terms]) { item in
-                        Button(item.title) { document = item }
+                .sheet(isPresented: $guide) { SetupGuide().environmentObject(model) }
+                FeatureManagementCard()
+            case .launch:
+                DashboardCard(title: "앱 실행", symbol: "power", minimumHeight: 0, helpText: "노치를 끄면 앱을 다시 열 수 있도록 Dock에 BetterMac을 표시합니다.") {
+                    Toggle("로그인할 때 BetterMac 열기", isOn: Binding(
+                        get: { model.launchAtLogin },
+                        set: { model.setLaunchAtLogin($0) }
+                    ))
+                    Toggle("노치 사용 중 Dock 아이콘 숨기기", isOn: Binding(
+                        get: { look.notch && model.hideDockIcon },
+                        set: { model.hideDockIcon = $0 }
+                    )).disabled(!look.notch)
+                    if !look.notch {
+                        Text("노치가 꺼져 있어 Dock에 BetterMac이 표시됩니다.").foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Spacer()
+                        Button("BetterMac 종료") { NSApp.terminate(nil) }
+                            .buttonStyle(PanelActionStyle())
+                            .disabled(model.helperBatchStage != nil)
                     }
                 }
-                Text("인터넷 연결 없이 읽을 수 있습니다. 측정 기록은 ‘네트워크 및 VPN’에서 삭제할 수 있습니다.")
-                    .font(.caption).foregroundStyle(.secondary)
+                UpdateCard()
+            case .about:
+                DashboardCard(title: "개인정보 및 약관", symbol: "hand.raised", minimumHeight: 0) {
+                    HStack(spacing: 16) {
+                        ForEach([LegalDocument.privacy, .terms]) { item in
+                            Button(item.title) { document = item }
+                        }
+                    }
+                    Text("인터넷 연결 없이 읽을 수 있습니다. 측정 기록은 ‘네트워크 및 VPN’에서 삭제할 수 있습니다.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                BuildInfoView()
+                AppManagementCard(model: model)
             }
-            BuildInfoView()
+        }
+        .onAppear {
+            if model.openingAppManagement { tab = .about }
         }
         .sheet(item: $document) { LegalSheet(document: $0) }
     }

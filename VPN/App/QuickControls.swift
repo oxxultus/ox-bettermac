@@ -76,6 +76,15 @@ extension Model {
   // Counts are independent of the default target, the search filter and interface state.
   var activeCount: Int { quickProfiles.filter(\.online).count }
 
+  // The face describes every live tunnel. The most recent profile only decides the click action.
+  var quickStatus: String {
+    let count = activeCount
+    if count > 0 { return "\(count)개 연결" }
+    if isReadingProfiles { return "확인 중" }
+    if let target = quickTarget, quickAction(for: target.id) == .cancel { return "연결 중" }
+    return "꺼짐"
+  }
+
   var activeWarnings: [String] {
     guard !activeReport.matches.isEmpty else { return [] }
     let names = Dictionary(uniqueKeysWithValues: quickProfiles.map { ($0.id, $0.name) })
@@ -129,17 +138,20 @@ extension VPNView {
   public var body: some View { content(m.activeCount, m.activeReport.count) }
 }
 
-@MainActor public struct VPNQuickTile: View {
+@MainActor public struct VPNQuickTile<Face: View>: View {
   @ObservedObject private var m = VPNView.shared
-  @Environment(\.colorScheme) private var scheme
+  private let face: (Int, String) -> Face
   @State private var hoverTask: Task<Void, Never>?
+  @State private var faceHeight: CGFloat = 0
+  @State private var inLowerEdge = false
   private let selected: Bool
   private let showList: () -> Void
   private let closeList: () -> Void
   private let openApp: () -> Void
 
   public init(selected: Bool, showList: @escaping () -> Void, closeList: @escaping () -> Void = {},
-              openApp: @escaping () -> Void) {
+              openApp: @escaping () -> Void, @ViewBuilder face: @escaping (Int, String) -> Face) {
+    self.face = face
     self.selected = selected
     self.showList = showList
     self.closeList = closeList
@@ -150,96 +162,51 @@ extension VPNView {
     let target = m.quickTarget
     let count = m.activeCount
     let intent = target.flatMap { m.quickAction(for: $0.id) }
-    let color = count > 0 ? Color.online : .secondary
     let name = target?.name ?? (m.isReadingProfiles ? "확인 중…" : "프로필 선택")
-    let caption = subtitle(target, intent)
+    let status = m.quickStatus
     let hint: String = switch intent {
     case nil, .blocked: "프로필 펼치기"
     case .some(let action): name + " " + action.rawValue
     }
     Button {
+      hoverTask?.cancel()
       guard let target, let intent, intent != .blocked else { showList(); return }
       m.routeQuick(intent, item: target, openApp: openApp)
     } label: {
-      face(count: count, name: name, caption: target == nil ? "" : caption, online: target?.online == true)
+      face(count, status)
     }
-    .buttonStyle(.plain)
     .help(hint + " · 아래쪽에 머무르면 VPN 프로필과 설정이 열립니다.")
-    .accessibilityLabel("VPN \(count)개 연결, \(name), \(caption)").accessibilityHint(hint)
+    .accessibilityLabel("VPN").accessibilityValue(status).accessibilityHint(hint)
     .accessibilityAction(named: selected ? "VPN 프로필 접기" : "VPN 프로필과 설정 펼치기") {
       if selected { closeList() } else { showList() }
     }
     .onKeyPress(.downArrow) { showList(); return .handled }
-    .overlay(alignment: .bottom) {
-      // This strip is independent of the connection button, including during a delayed hover.
-      Image(systemName: selected ? "chevron.compact.up" : "chevron.compact.down")
-        .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-        .frame(maxWidth: .infinity).frame(height: 22).contentShape(Rectangle())
-        .onHover { inside in
-          hoverTask?.cancel()
-          guard inside, !selected else { return }
-          hoverTask = Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(260)) } catch { return }
-            showList()
-          }
-        }
-        .onTapGesture {
-          hoverTask?.cancel()
-          if selected { closeList() } else { showList() }
-        }
-        .accessibilityHidden(true)
-        .offset(y: 5)
+    // Hover only. A click anywhere on the face still targets the recent profile.
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { faceHeight = $0 }
+    .onContinuousHover { phase in
+      let inside: Bool
+      if case .active(let point) = phase {
+        inside = faceHeight > 0 && point.y >= faceHeight - 22
+      } else {
+        inside = false
+      }
+      guard inLowerEdge != inside else { return }
+      inLowerEdge = inside
+      hoverTask?.cancel()
+      guard inside, !selected else { return }
+      hoverTask = Task { @MainActor in
+        do { try await Task.sleep(for: .milliseconds(260)) } catch { return }
+        showList()
+      }
     }
-    .onDisappear { hoverTask?.cancel() }
+    .contextMenu {
+      Button(selected ? "VPN 프로필 접기" : "VPN 프로필과 설정 펼치기") {
+        if selected { closeList() } else { showList() }
+      }
+    }
+    .onDisappear { hoverTask?.cancel(); inLowerEdge = false }
     .onChange(of: m.quickFailure) { _, failure in
       if !selected && failure != nil { showList() }
-    }
-  }
-
-  private func face(count: Int, name: String, caption: String, online: Bool) -> some View {
-    let live = count > 0
-    let color = live ? Color.online : .secondary
-    let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
-    let border = selected ? Color.accentColor : (live ? Color.online.opacity(0.4) : Color.primary.opacity(0.1))
-    return VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .top, spacing: 4) {
-        Image(systemName: live ? "checkmark.shield.fill" : "shield")
-          .font(.system(size: 16, weight: .medium)).foregroundStyle(color)
-          .frame(width: 31, height: 31)
-          .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 10))
-        Spacer(minLength: 0)
-        if live {
-          Text("\(count)").font(.system(size: 12, weight: .bold)).monospacedDigit()
-            .foregroundStyle(scheme == .dark ? Color.black : .white)
-            .padding(.horizontal, 6).frame(height: 18).background(color, in: Capsule())
-        } else { Circle().strokeBorder(color).frame(width: 7, height: 7).padding(.top, 2) }
-      }
-      Spacer(minLength: 5)
-      Text("VPN").font(.system(size: 13, weight: .semibold))
-      HStack(spacing: 3) {
-        Text(name).truncationMode(.middle)
-        if !caption.isEmpty { Text("· " + caption).fixedSize() }
-      }
-      .lineLimit(1).font(.system(size: 11, weight: .medium))
-      .foregroundStyle(online ? Color.online : .secondary).padding(.top, 5)
-    }
-    .padding(12)
-    .frame(maxWidth: .infinity).frame(height: 106)
-    .background(Color.online.opacity(live ? 0.13 : 0), in: shape)
-    .background(scheme == .light ? Color.white : Color.white.opacity(0.075), in: shape)
-    .overlay { shape.strokeBorder(border) }
-    .contentShape(shape)
-  }
-
-  private func subtitle(_ target: ProfileSummary?, _ action: QuickVPNAction?) -> String {
-    if target?.online == true { return "켬" }
-    guard let target else { return m.activeCount == 0 ? "연결 안 됨" : "\(m.activeCount)개 연결" }
-    switch action {
-    case .connect: return "끔"
-    case .blocked: return "대기"
-    case .setup: return "설정 필요"
-    case .review: return "대역 확인"
-    default: return target.status
     }
   }
 }
@@ -306,21 +273,24 @@ struct ProfileSwitch: View {
 
   public var body: some View {
     let items = m.quickProfiles
-    VStack(alignment: .leading, spacing: 9) {
-      HStack(spacing: 9) {
-        Text("VPN 프로필").font(.headline)
-        Text("\(m.activeCount)개 연결").foregroundStyle(m.activeCount > 0 ? Color.online : .secondary)
-        Spacer()
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 10) {
+        Text("VPN 프로필").font(.system(size: 17, weight: .semibold)).fixedSize()
+        ViewThatFits {
+          Text("\(m.activeCount)개 연결 · 전체 \(items.count)개").fixedSize()
+          Text("\(m.activeCount)개 연결").fixedSize()
+          Color.clear.frame(width: 0, height: 0)
+        }.font(.callout).foregroundStyle(.secondary)
+        Spacer(minLength: 0)
         Button {
           m.screen = .home
           m.beginAddition()
           openApp()
         } label: { Label("프로필 추가", systemImage: "plus") }
-        .controlSize(.small)
         Button { m.screen = .settings; openApp() } label: { Label("설정", systemImage: "slider.horizontal.3") }
-          .controlSize(.small).accessibilityLabel("VPN 설정").help("VPN 설정 열기")
-      }
-      ActiveRoutes(m: m, openApp: openApp)
+          .accessibilityLabel("VPN 설정").help("VPN 설정 열기")
+      }.padding(.bottom, 12)
+      ActiveRoutes(m: m, openApp: openApp).padding(.bottom, m.activeReport.count > 0 ? 10 : 0)
       if let error = m.quickFailure {
         HStack {
           Text(error).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -329,25 +299,39 @@ struct ProfileSwitch: View {
         }
       }
       if items.isEmpty {
-        Text(m.isReadingProfiles ? "VPN 상태 확인 중…" : "프로필 추가에서 첫 VPN을 등록하세요.")
-          .foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+          Image(systemName: "shield").font(.title).foregroundStyle(.secondary)
+          VStack(alignment: .leading, spacing: 5) {
+            Text(m.isReadingProfiles ? "VPN 상태 확인 중…" : "첫 VPN 프로필을 추가하세요").font(.headline)
+            if !m.isReadingProfiles {
+              Text("WireGuard 설정 파일을 가져오거나 VPN 정보를 직접 입력하세요.")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+          }
+        }
+        .padding(16).frame(maxWidth: .infinity, minHeight: 108)
+        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
       }
       ForEach(items) { item in
-        Divider()
+        if item.id != items.first?.id { Divider().padding(.leading, 46) }
         HStack(spacing: 10) {
           Button { m.select(item.id); openApp() } label: {
             HStack(spacing: 10) {
               CustomProfileMark(m: m, id: item.id)
-                .foregroundStyle(item.online ? Color.online : .secondary).frame(width: 24)
+                .foregroundStyle(item.online ? Color.online : .secondary).frame(width: 34, height: 34)
+                .background((item.online ? Color.online : Color.secondary).opacity(0.11), in: RoundedRectangle(cornerRadius: 11))
               VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                Text(item.id.kind + (item.id == m.recentID ? " · 최근 연결" : ""))
+                HStack(spacing: 8) {
+                  Text(item.name).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                  if item.id == m.recentID { Text("최근 사용").font(.caption).foregroundStyle(.secondary).fixedSize() }
+                }
+                Text(item.id.kind)
                   .font(.caption).foregroundStyle(.secondary)
               }
             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
           }.buttonStyle(.plain).help(item.name + " 세부 설정")
           ProfileSwitch(m: m, item: item, openApp: openApp)
-        }.frame(minHeight: 36)
+        }.frame(minHeight: 58)
       }
     }
   }

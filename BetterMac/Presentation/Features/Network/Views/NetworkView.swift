@@ -7,105 +7,121 @@ struct NetworkView: View {
     @State private var confirmClearHistory = false
     @State private var showConnections = false
     @State private var showHistory = false
-    @State private var showSpeed = false
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 24) {
             VPNView(windowRequest: model.windowRequest)
-            Divider()
-            DisclosureGroup(isExpanded: $showSpeed) {
-                speedTest.padding(.top, 12)
-            } label: {
-                HStack(spacing: 10) {
-                    Label("네트워크 및 속도 측정", systemImage: "speedometer").font(.headline)
-                    Spacer()
-                    Text(model.isTestingSpeed ? "\(model.speedTestPhase) 측정 중" :
-                        model.ethernetConnected ? "유선 연결됨" : model.wifiConnected ? "Wi-Fi 연결됨" : "연결 안 됨")
-                        .foregroundStyle(.secondary).font(.callout)
-                    if model.isTestingSpeed && !showSpeed {
-                        Button("취소") { model.cancelSpeedTest() }.controlSize(.small)
-                    }
-                }.padding(.vertical, 6)
-            }
+            VPNHomeAccessory(alwaysVisible: model.isTestingSpeed) { speedTest }
         }
-        .onAppear {
-            model.requestNetworkRefresh()
-            if model.isTestingSpeed { showSpeed = true }
-        }
+        .onAppear { model.requestNetworkRefresh() }
     }
 
     private var speedTest: some View {
-        DashboardCard(
-            title: "인터넷 속도", symbol: "speedometer", minimumHeight: 0,
-            helpText: "현재 Mac의 네트워크 경로로 측정합니다. VPN을 연결해도 분할 터널 설정에 따라 측정 트래픽이 VPN을 거치지 않을 수 있습니다.",
-            actionTitle: model.isTestingSpeed ? "취소" : "측정",
-            actionSymbol: model.isTestingSpeed ? "xmark" : "play.fill",
-            actionDisabled: !model.isTestingSpeed && !model.hasNetworkLink,
-            action: { model.isTestingSpeed ? model.cancelSpeedTest() : model.runSpeedTest() }
-        ) {
+        VStack(alignment: .leading, spacing: 17) {
             HStack(spacing: 12) {
-                speed("다운로드", model.speedTestMbps, unit: "Mbps")
-                speed("업로드", model.speedTestUploadMbps, unit: "Mbps")
-                speed("지연 시간", model.speedTestLatencyMs, unit: "ms")
+                Text("네트워크 속도").font(.system(size: 17, weight: .semibold)).fixedSize()
+                Label(model.ethernetConnected ? "유선 연결" : model.wifiConnected ? "Wi-Fi 연결" : "연결 안 됨",
+                      systemImage: model.ethernetConnected ? "cable.connector" : "wifi")
+                    .font(.callout).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Button {
+                    if model.isTestingSpeed { model.cancelSpeedTest() } else { model.runSpeedTest() }
+                } label: {
+                    Label(model.isTestingSpeed ? "취소" : model.speedTestPhase == "오류" ? "다시 시도" : "속도 측정",
+                          systemImage: model.isTestingSpeed ? "xmark" : "speedometer")
+                }
+                .buttonStyle(PanelActionStyle()).fixedSize()
+                .disabled(!model.isTestingSpeed && !model.hasNetworkLink)
+                .help("현재 Mac의 네트워크 경로로 측정합니다. 분할 터널 설정에 따라 측정 트래픽이 VPN을 거치지 않을 수 있습니다.")
+            }
+            let last = model.speedTestHistory.last
+            HStack(spacing: 14) {
+                speed("다운로드", model.isTestingSpeed ? model.speedTestMbps : last?.downloadMbps, unit: "Mbps")
+                Divider().frame(height: 48)
+                speed("업로드", model.isTestingSpeed ? model.speedTestUploadMbps : last?.uploadMbps, unit: "Mbps")
+                Divider().frame(height: 48)
+                speed("지연 시간", model.isTestingSpeed ? model.speedTestLatencyMs : last?.latencyMs, unit: "ms")
             }
             if model.isTestingSpeed {
-                ProgressView(value: model.speedTestProgress).tint(.accentColor)
+                ProgressView(value: model.speedTestProgress).tint(scheme.panelAction)
                     .accessibilityLabel("속도 측정 진행률")
             }
-            ViewThatFits(in: .horizontal) {
-                HStack { progress.fixedSize(); Spacer(); disclosure.fixedSize() }
-                VStack(alignment: .leading, spacing: 4) { progress; disclosure }
-            }.font(.caption).foregroundStyle(.secondary)
             Divider()
-            DisclosureGroup(isExpanded: $showConnections) {
-                connectionDetails.padding(.top, 10)
-            } label: {
-                HStack(spacing: 14) {
+            ViewThatFits(in: .horizontal) {
+                HStack { status.fixedSize(); Spacer(); detailButtons }
+                VStack(alignment: .leading, spacing: 10) {
+                    status
+                    detailButtons.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            if showConnections {
+                Divider()
+                HStack {
                     link("유선", icon: "cable.connector", active: model.ethernetConnected)
                     link("Wi-Fi", icon: "wifi", active: model.wifiConnected, disabled: !model.wifiEnabled)
                     Spacer(minLength: 0)
                     if !model.hasNetworkLink {
-                        Button("다시 확인") { model.requestNetworkRefresh() }.controlSize(.small)
+                        Button("다시 확인") { model.requestNetworkRefresh() }
                     }
                 }
+                connectionDetails
             }
-            if !model.speedTestHistory.isEmpty {
+            if showHistory && !model.speedTestHistory.isEmpty {
                 Divider()
-                DisclosureGroup(isExpanded: $showHistory) {
-                    SpeedHistoryChart(samples: model.speedTestHistory).padding(.top, 12)
-                    HStack {
-                        Text("이 Mac에 최근 30건까지 저장됩니다.").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("기록 삭제", role: .destructive) { confirmClearHistory = true }
-                            .controlSize(.small).disabled(model.isTestingSpeed)
-                    }
-                } label: {
-                    Label("측정 기록 · \(model.speedTestHistory.count)건", systemImage: "chart.xyaxis.line")
-                }
-                .alert("측정 기록을 모두 삭제할까요?", isPresented: $confirmClearHistory) {
-                    Button("취소", role: .cancel) {}
-                    Button("삭제", role: .destructive) { model.clearSpeedTestHistory(); showHistory = false }
-                } message: {
-                    Text("이 Mac에 저장된 측정 기록 \(model.speedTestHistory.count)건을 삭제합니다. 되돌릴 수 없습니다.")
+                SpeedHistoryChart(samples: model.speedTestHistory)
+                HStack {
+                    Text("이 Mac에 최근 30건까지 저장됩니다.").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("기록 삭제", role: .destructive) { confirmClearHistory = true }
+                        .controlSize(.small).disabled(model.isTestingSpeed)
                 }
             }
         }
+        .padding(18)
+        .modifier(PanelCardSurface())
+        .alert("측정 기록을 모두 삭제할까요?", isPresented: $confirmClearHistory) {
+            Button("취소", role: .cancel) {}
+            Button("삭제", role: .destructive) { model.clearSpeedTestHistory(); showHistory = false }
+        } message: {
+            Text("이 Mac에 저장된 측정 기록 \(model.speedTestHistory.count)건을 삭제합니다. 되돌릴 수 없습니다.")
+        }
     }
 
-    private var progress: some View {
-        Text(model.isTestingSpeed ? "\(model.speedTestPhase) 측정 중…" :
-             model.hasNetworkLink ? (model.speedTestResult ?? "현재 연결로 측정") : "네트워크 연결 없음")
+    private var status: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if model.isTestingSpeed {
+                Text("\(model.speedTestPhase) 측정 중 · \(Int(model.speedTestProgress * 100))%")
+            } else if model.speedTestPhase == "오류" || model.speedTestPhase == "취소" {
+                Text(model.speedTestResult ?? model.speedTestPhase)
+            }
+            if !model.isTestingSpeed, let last = model.speedTestHistory.last {
+                Text("최근 측정 · " + last.date.formatted(date: .abbreviated, time: .shortened))
+            }
+            Text("Cloudflare에 접속 IP 전달 · 측정당 약 45 MB")
+        }.font(.callout).foregroundStyle(.secondary)
     }
 
-    private var disclosure: some View {
-        Text("Cloudflare에 접속 IP 전달 · 측정당 약 45 MB")
+    private var detailButtons: some View {
+        HStack(spacing: 8) {
+            Button { showConnections.toggle() } label: {
+                Label("연결 정보", systemImage: "network")
+            }.buttonStyle(PanelActionStyle(kind: showConnections ? .selected : .normal))
+                .accessibilityAddTraits(showConnections ? .isSelected : [])
+            Button { showHistory.toggle() } label: {
+                Label("측정 기록", systemImage: "chart.bar")
+            }.buttonStyle(PanelActionStyle(kind: showHistory ? .selected : .normal))
+                .accessibilityAddTraits(showHistory ? .isSelected : [])
+                .disabled(model.speedTestHistory.isEmpty)
+        }.fixedSize()
     }
 
     private func speed(_ title: String, _ value: Double?, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             let amount = value.map { String(format: unit == "ms" ? "%.0f" : "%.1f", $0) } ?? "—"
-            Text("\(amount) \(unit)").font(.system(.title3, design: .rounded, weight: .semibold))
+            (Text(amount).font(.system(size: 23, weight: .semibold, design: .rounded))
+                + Text(" " + unit).font(.callout).foregroundColor(.secondary))
                 .monospacedDigit().fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

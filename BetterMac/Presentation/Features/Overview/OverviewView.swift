@@ -10,7 +10,8 @@ struct OverviewView: View {
         case .caffeine: scheme == .light ? .indigo : Color(rgb: 0xA9A0FF)
         case .display: .orange
         case .network: .green
-        default: Color.accentColor
+        case .conversion, .translation: scheme.panelAction
+        default: .blue
         }
         return scheme.notchTint(color)
     }
@@ -26,7 +27,7 @@ struct OverviewView: View {
                             Label {
                                 Text("볼트 · 배터리")
                             } icon: {
-                                Image(systemName: "battery.75percent").foregroundStyle(Color.accentColor)
+                                Image(systemName: "battery.75percent").foregroundStyle(scheme.notchTint(model.batteryPowerState.color))
                             }.font(.headline)
                             Text(model.batteryState == "알 수 없음" ? "—" : "\(model.batteryLevel)%")
                                 .font(.system(size: 42, weight: .semibold, design: .rounded))
@@ -50,38 +51,30 @@ struct OverviewView: View {
                                            limit: model.batteryProtection && model.chargeEnforcementAvailable ? Int(model.chargeLimit) : nil)
                     }
                 }
-                .background(Color.accentColor.opacity(0.095), in: RoundedRectangle(cornerRadius: 18))
-                .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.accentColor.opacity(0.16)) }
+                .modifier(PanelCardSurface())
             }
 
             if !rows.isEmpty {
-                VStack(spacing: 0) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 268, maximum: 500), spacing: 16)], spacing: 16) {
                     ForEach(rows) { feature in
-                        if feature != rows.first { Divider().padding(.leading, 66).padding(.trailing, 18) }
                         let status = status(for: feature)
                         OverviewLink(feature: feature) {
-                            HStack(spacing: 12) {
-                                Image(systemName: feature.symbol)
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(iconColor(feature))
-                                    .frame(width: 36, height: 36)
-                                    .background(iconColor(feature).opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(feature.title).font(.headline)
-                                    Text(status.detail).font(.subheadline).foregroundStyle(.secondary)
-                                        .lineLimit(1).truncationMode(.middle).help(status.detail)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Label {
+                                    Text(feature.title).font(.system(size: 16, weight: .semibold))
+                                } icon: {
+                                    Image(systemName: feature.symbol).foregroundStyle(iconColor(feature))
                                 }
-                                Spacer(minLength: 0)
-                                Text(status.value)
-                                    .monospacedDigit().fontWeight(.medium)
-                                    .multilineTextAlignment(.trailing)
-                                    .layoutPriority(1)
+                                Text(status.value).font(.system(size: 19, weight: .semibold, design: .rounded))
+                                    .monospacedDigit().lineLimit(2).help(status.value)
+                                Text(status.detail).font(.callout).foregroundStyle(.secondary)
+                                    .lineLimit(1).truncationMode(.middle).help(status.detail)
                             }
+                            .frame(maxWidth: .infinity, minHeight: 93, alignment: .leading)
                         }
+                        .modifier(PanelCardSurface())
                     }
                 }
-                .background(scheme == .dark ? Color(rgb: 0x191B22) : .white, in: RoundedRectangle(cornerRadius: 17))
-                .overlay { RoundedRectangle(cornerRadius: 17).strokeBorder(.primary.opacity(0.1)) }
             }
 
             if features.isEmpty {
@@ -134,7 +127,7 @@ private struct OverviewLink<Content: View>: View {
 
     var body: some View {
         Button { model.selectFeature(feature) } label: {
-            HStack(spacing: 12) {
+            HStack(alignment: feature == .battery ? .center : .top, spacing: 12) {
                 content
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))

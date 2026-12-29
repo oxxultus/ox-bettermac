@@ -64,6 +64,7 @@ private struct EyeShape: Shape {
 }
 
 private struct NotchPreview: View {
+    @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var scheme
     @ObservedObject var look: MacLook
     @State private var offset = CGSize.zero
@@ -89,11 +90,21 @@ private struct NotchPreview: View {
                 .background(LinearGradient(colors: [Color(rgb: 0x18223B), Color(rgb: 0x819CD1)], startPoint: .top, endPoint: .bottom))
                 LinearGradient(colors: [.clear, .black.opacity(0.32)], startPoint: .center, endPoint: .bottom)
                 if look.notch {
-                    VStack(spacing: 7) {
+                    let features = look.quick.visible.filter(model.isFeatureEnabled)
+                    VStack(spacing: 10) {
                         Circle().fill(Color(rgb: 0x142037)).frame(width: 7, height: 7)
                         if look.eyes { RobotEyes(expression: .awake, size: 13, offset: offset, tint: scheme.notchTint(look.tint)) }
+                        if !features.isEmpty {
+                            HStack {
+                                ForEach(features) { feature in
+                                    Image(systemName: feature.symbol).font(.system(size: 16, weight: .medium))
+                                        .frame(maxWidth: .infinity).foregroundStyle(scheme.sidebarInk)
+                                }
+                            }.padding(.horizontal, 14).accessibilityHidden(true)
+                        }
                     }
-                    .frame(width: 182, height: look.eyes ? 81 : 25)
+                    .frame(width: min(max(182, CGFloat(features.count) * 56 + 32), proxy.size.width - 30),
+                           height: (look.eyes ? 74 : 26) + (features.isEmpty ? 0 : 30))
                     .background { NotchGlass(enabled: look.glass, scheme: scheme, radius: 20) }
                     .shadow(color: .black.opacity(0.38), radius: 10, y: 5)
                 }
@@ -112,6 +123,12 @@ private struct NotchPreview: View {
 }
 
 struct AppearanceView: View {
+    private enum Tab: String, CaseIterable {
+        case notch = "노치"
+        case appearance = "화면과 아이콘"
+    }
+    @State private var tab = Tab.notch
+
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var look = MacLook.shared
     @State private var screens = NSScreen.screens
@@ -119,87 +136,99 @@ struct AppearanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            PanelTabs(selection: $tab)
             NotchPreview(look: look)
-            section("모양") {
-                HStack {
-                    Text("화면 모드")
-                    Spacer()
-                    Picker("화면 모드", selection: $look.mode) {
-                        ForEach(WindowTone.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 316, alignment: .trailing)
-                }
-                Divider()
-                HStack(spacing: 9) {
-                    Text("강조 색상")
-                    Spacer()
-                    ForEach(Array(MacLook.swatches.enumerated()), id: \.element) { index, hex in
-                        let selected = hex == look.accent
-                        Button { look.accent = hex } label: {
-                            Circle().fill(Color(rgb: hex)).frame(width: 25, height: 25)
-                                .overlay { if selected { Image(systemName: "checkmark").foregroundStyle(.black) } }
-                                .overlay { if selected { Circle().stroke(Color(rgb: hex)).padding(-3) } }
-                        }
-                        .buttonStyle(.plain).accessibilityLabel(MacLook.names[index])
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                    }
-                    ColorPicker("사용자 색상", selection: Binding(get: { look.tint }, set: { color in
-                        guard let c = NSColor(color).usingColorSpace(.sRGB) else { return }
-                        look.accent = (Int(c.redComponent * 255) << 16) | (Int(c.greenComponent * 255) << 8) | Int(c.blueComponent * 255)
-                    }), supportsOpacity: false).labelsHidden()
-                }
-            }
-            section("노치") {
-                Toggle(isOn: $look.notch) { detail("노치 사용", "화면 상단 중앙을 클릭하거나 2초간 가리키면 빠른 제어가 열립니다. 파일을 놓으면 변환을 시작할 수 있습니다. 노치를 끄면 Dock에 앱이 표시됩니다.") }
-                Divider()
-                Toggle(isOn: $look.glass) {
-                    detail("리퀴드 글래스", "펼친 노치에 배경이 비칩니다. 투명도 줄이기나 대비 증가가 켜져 있으면 단색으로 표시됩니다.")
-                }.disabled(!look.notch)
-                Divider()
-                Toggle(isOn: $look.eyes) { detail("눈으로 반응하기", "동작 줄이기를 켜면 눈이 움직이지 않습니다.") }.disabled(!look.notch)
-                Divider()
-                HStack {
-                    detail("외장 디스플레이", "선택한 화면이 없으면 주 화면 상단에 표시합니다.")
-                    Spacer()
-                    Picker("표시 위치", selection: $look.screen) {
-                        Text("주 화면 상단 중앙").tag("")
-                        ForEach(screens, id: \.notchIdentifier) { screen in
-                            Text(screen.localizedName).tag(screen.notchIdentifier)
-                        }
-                        if !look.screen.isEmpty && !screens.contains(where: { $0.notchIdentifier == look.screen }) {
-                            Text("연결 대기 중").tag(look.screen)
-                        }
-                    }.labelsHidden().frame(maxWidth: 190, alignment: .trailing).disabled(!look.notch)
-                }
-            }.toggleStyle(.switch)
-            section("노치 빠른 제어") {
-                QuickAccessEditor(look: look).environmentObject(model)
-            }
-            section("앱 아이콘") {
-                ForEach(["D", "L"], id: \.self) { base in
-                    HStack(spacing: 6) {
-                        ForEach(0..<6) { index in
-                            let id = base + String(index + 1)
-                            let label = "\(id) \(MacLook.finishes[index])"
-                            Button { look.icon = id } label: {
-                                VStack(spacing: 4) {
-                                    Image(nsImage: look.image(id)).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 62)
-                                    Text(MacLook.finishes[index]).font(.caption)
-                                }
-                                .padding(5).frame(maxWidth: .infinity)
-                                .background(look.icon == id ? look.tint.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay { if look.icon == id { RoundedRectangle(cornerRadius: 12).stroke(look.tint, lineWidth: 1.5) } }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain).accessibilityLabel(label).help(label)
-                            .accessibilityAddTraits(look.icon == id ? .isSelected : [])
-                        }
-                    }
-                }
-                Text("앱과 실행 중인 Dock에 적용합니다. Finder의 기본 아이콘은 D1 티타늄입니다.")
-                    .font(.callout).foregroundStyle(.secondary)
+            if tab == .notch {
+                notchSettings
+            } else {
+                appearanceSettings
             }
         }.onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             screens = NSScreen.screens
+        }
+    }
+
+    @ViewBuilder private var notchSettings: some View {
+        DashboardCard(title: "노치", symbol: "display", minimumHeight: 0) {
+            Toggle(isOn: $look.notch) { detail("노치 사용", "화면 상단 중앙을 클릭하거나 2초간 가리키면 빠른 제어가 열립니다. 파일을 놓으면 변환을 시작할 수 있습니다. 노치를 끄면 Dock에 앱이 표시됩니다.") }
+            Divider()
+            Toggle(isOn: $look.glass) {
+                detail("리퀴드 글래스", "펼친 노치에 배경이 비칩니다. 투명도 줄이기나 대비 증가가 켜져 있으면 단색으로 표시됩니다.")
+            }.disabled(!look.notch)
+            Divider()
+            Toggle(isOn: $look.eyes) { detail("눈으로 반응하기", "동작 줄이기를 켜면 눈이 움직이지 않습니다.") }.disabled(!look.notch)
+            Divider()
+            HStack {
+                detail("외장 디스플레이", "선택한 화면이 없으면 주 화면 상단에 표시합니다.")
+                Spacer()
+                Picker("표시 위치", selection: $look.screen) {
+                    Text("주 화면 상단 중앙").tag("")
+                    ForEach(screens, id: \.notchIdentifier) { screen in
+                        Text(screen.localizedName).tag(screen.notchIdentifier)
+                    }
+                    if !look.screen.isEmpty && !screens.contains(where: { $0.notchIdentifier == look.screen }) {
+                        Text("연결 대기 중").tag(look.screen)
+                    }
+                }.labelsHidden().frame(maxWidth: 190, alignment: .trailing).disabled(!look.notch)
+            }
+        }.toggleStyle(.switch)
+        DashboardCard(title: "노치 빠른 제어", symbol: "slider.horizontal.3", minimumHeight: 0) {
+            QuickAccessEditor(look: look).environmentObject(model)
+        }
+    }
+
+    @ViewBuilder private var appearanceSettings: some View {
+        DashboardCard(title: "모양", symbol: "sun.max", minimumHeight: 0) {
+            HStack {
+                Text("화면 모드")
+                Spacer()
+                Picker("화면 모드", selection: $look.mode) {
+                    ForEach(WindowTone.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
+                }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 316, alignment: .trailing)
+            }
+            Divider()
+            HStack(spacing: 9) {
+                Text("강조 색상")
+                Spacer()
+                ForEach(Array(MacLook.swatches.enumerated()), id: \.element) { index, hex in
+                    let selected = hex == look.accent
+                    Button { look.accent = hex } label: {
+                        Circle().fill(Color(rgb: hex)).frame(width: 25, height: 25)
+                            .overlay { if selected { Image(systemName: "checkmark").foregroundStyle(.black) } }
+                            .overlay { if selected { Circle().stroke(Color(rgb: hex)).padding(-3) } }
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(MacLook.names[index])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+                ColorPicker("사용자 색상", selection: Binding(get: { look.tint }, set: { color in
+                    guard let c = NSColor(color).usingColorSpace(.sRGB) else { return }
+                    look.accent = (Int(c.redComponent * 255) << 16) | (Int(c.greenComponent * 255) << 8) | Int(c.blueComponent * 255)
+                }), supportsOpacity: false).labelsHidden()
+            }
+        }
+        DashboardCard(title: "앱 아이콘", symbol: "app", minimumHeight: 0) {
+            ForEach(["D", "L"], id: \.self) { base in
+                HStack(spacing: 6) {
+                    ForEach(0..<6) { index in
+                        let id = base + String(index + 1)
+                        let label = "\(id) \(MacLook.finishes[index])"
+                        Button { look.icon = id } label: {
+                            VStack(spacing: 4) {
+                                Image(nsImage: look.image(id)).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 62)
+                                Text(MacLook.finishes[index]).font(.caption)
+                            }
+                            .padding(5).frame(maxWidth: .infinity)
+                            .background(look.icon == id ? look.tint.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                            .overlay { if look.icon == id { RoundedRectangle(cornerRadius: 12).stroke(look.tint, lineWidth: 1.5) } }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(label).help(label)
+                        .accessibilityAddTraits(look.icon == id ? .isSelected : [])
+                    }
+                }
+            }
+            Text("앱과 실행 중인 Dock에 적용합니다. Finder의 기본 아이콘은 D1 티타늄입니다.")
+                .font(.callout).foregroundStyle(.secondary)
         }
     }
 
@@ -208,16 +237,6 @@ struct AppearanceView: View {
             Text(title).fontWeight(.medium)
             Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            Text(title).font(.title3.weight(.semibold))
-            VStack(alignment: .leading, spacing: 13, content: content)
-                .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                .background(scheme == .dark ? Color(rgb: 0x191A1E) : .white, in: RoundedRectangle(cornerRadius: 15))
-                .overlay { RoundedRectangle(cornerRadius: 15).strokeBorder(.primary.opacity(0.11)) }
-        }
     }
 }
 
@@ -247,7 +266,10 @@ private struct QuickAccessEditor: View {
                     ForEach(visible) { feature in
                         VStack(spacing: 5) {
                             if feature == .network {
-                                VPNQuickTile(selected: false, showList: {}, openApp: {})
+                                VPNQuickTile(selected: false, showList: {}, openApp: {}) { count, status in
+                                    NotchTile(feature: feature, conversion: model.conversion, vpn: (count, status))
+                                }
+                                    .buttonStyle(.plain)
                                     .allowsHitTesting(false).accessibilityHidden(true)
                                     .task { await VPNView.monitorNotch() }
                             } else {

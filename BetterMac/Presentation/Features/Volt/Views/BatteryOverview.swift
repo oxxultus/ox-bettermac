@@ -2,6 +2,7 @@ import BetterMacDomain
 import SwiftUI
 
 struct BatteryOverview: View {
+    @Environment(\.colorScheme) private var scheme
     @ObservedObject var model: AppModel
 
     private var powerStatus: String {
@@ -36,13 +37,6 @@ struct BatteryOverview: View {
         }
     }
 
-    @ViewBuilder private var metrics: some View {
-        BatteryMetric(title: "상태", value: model.batteryHealth.map { $0 >= 80 ? "정상" : "점검 권장" } ?? "—", symbol: "checkmark.seal")
-        BatteryMetric(title: "온도", value: model.batteryTemperature.map { String(format: "%.1f°C", $0) } ?? "—", symbol: "thermometer.medium")
-        BatteryMetric(title: "건강도", value: model.batteryHealth.map { "\($0)%" } ?? "—", symbol: "heart.text.square")
-        BatteryMetric(title: "사이클", value: model.cycleCount.map(String.init) ?? "—", symbol: "arrow.triangle.2.circlepath")
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 30) {
@@ -50,7 +44,7 @@ struct BatteryOverview: View {
                     .padding(6)
                 VStack(alignment: .leading, spacing: 10) {
                     Label(powerStatus, systemImage: model.batteryPowerState == .adapter ? "powerplug" : "battery.50percent")
-                        .font(.title2.weight(.semibold)).foregroundStyle(model.batteryPowerState.color)
+                        .font(.title2.weight(.semibold)).foregroundStyle(scheme.notchTint(model.batteryPowerState.color))
                     Text(powerDetail).fixedSize(horizontal: false, vertical: true)
                     if model.batteryProtection {
                         Text("설정한 상한은 \(model.displayedChargeLimit)%입니다.").foregroundStyle(.secondary)
@@ -94,40 +88,52 @@ struct BatteryOverview: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            DisclosureGroup("상태, 온도 및 충전 기록") {
-                VStack(alignment: .leading, spacing: 12) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 16) { metrics }
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
-                            metrics
-                        }
-                    }
-                    if let health = model.batteryHealth {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("최대 용량")
-                                Spacer()
-                                Text("\(health)%").monospacedDigit()
-                            }
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            GeometryReader { geometry in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.secondary.opacity(0.14))
-                                    Capsule()
-                                        .fill(health >= 80 ? Color.green : Color.orange)
-                                        .frame(width: geometry.size.width * (min(1, max(0, Double(health) / 100))))
-                                }
-                            }
-                            .frame(height: 8)
-                        }
-                    }
-                    BatteryHistoryPlot(samples: model.batteryHistory,
-                                       limit: model.batteryProtection ? Int(model.chargeLimit) : nil)
-                }.padding(.top, 12)
-            }.font(.callout)
         }
         .padding(.vertical, 4)
+    }
+}
+
+struct BatteryHistory: View {
+    @ObservedObject var model: AppModel
+
+    @ViewBuilder private var metrics: some View {
+        BatteryMetric(title: "상태", value: model.batteryHealth.map { $0 >= 80 ? "정상" : "점검 권장" } ?? "—", symbol: "checkmark.seal")
+        BatteryMetric(title: "온도", value: model.batteryTemperature.map { String(format: "%.1f°C", $0) } ?? "—", symbol: "thermometer.medium")
+        BatteryMetric(title: "건강도", value: model.batteryHealth.map { "\($0)%" } ?? "—", symbol: "heart.text.square")
+        BatteryMetric(title: "사이클", value: model.cycleCount.map(String.init) ?? "—", symbol: "arrow.triangle.2.circlepath")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { metrics }
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 12) {
+                    metrics
+                }
+            }
+            if let health = model.batteryHealth {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("최대 용량")
+                        Spacer()
+                        Text("\(health)%").monospacedDigit()
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.secondary.opacity(0.14))
+                            Capsule()
+                                .fill(health >= 80 ? Color.green : Color.orange)
+                                .frame(width: geometry.size.width * (min(1, max(0, Double(health) / 100))))
+                        }
+                    }
+                    .frame(height: 8)
+                }
+            }
+            BatteryHistoryPlot(samples: model.batteryHistory,
+                               limit: model.batteryProtection ? Int(model.chargeLimit) : nil)
+        }
     }
 }
 

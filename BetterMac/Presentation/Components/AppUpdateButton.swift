@@ -3,6 +3,7 @@ import SwiftUI
 struct AppUpdateButton: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var updates = AppUpdates.shared
+    @Environment(\.colorScheme) private var scheme
     var inSidebar = false
     @State private var hovered = false
 
@@ -20,6 +21,9 @@ struct AppUpdateButton: View {
         let title = updates.version == nil ? "업데이트 확인" : "다운로드"
         let help = blocked ? "헬퍼 작업을 마친 후 업데이트할 수 있습니다." :
             (updates.phase == .idle && updates.version == nil ? "GitHub에서 업데이트 확인" : updates.message)
+        let symbolTint: Color = inSidebar
+            ? (updates.version == nil ? scheme.sidebarSecondary : scheme.panelAction)
+            : (updates.version == nil ? Color.secondary : Color.accentColor)
         let button = Button(action: updates.performAction) {
             HStack(spacing: inSidebar ? 10 : 5) {
                 if updates.busy {
@@ -28,7 +32,7 @@ struct AppUpdateButton: View {
                     Image(systemName: symbol)
                         .font(.system(size: 13, weight: .medium))
                         .frame(width: inSidebar ? 20 : nil)
-                        .foregroundStyle(updates.version == nil ? Color.secondary : Color.accentColor)
+                        .foregroundStyle(symbolTint)
                 }
                 Text(updates.busy ? "진행 중" : title)
             }
@@ -45,7 +49,7 @@ struct AppUpdateButton: View {
 
         if inSidebar {
             button.buttonStyle(.plain)
-                .foregroundStyle(updates.version == nil ? Color.primary : Color.accentColor)
+                .foregroundStyle(updates.version == nil ? scheme.sidebarInk : scheme.panelAction)
                 .onHover { hovered = $0 }
         } else {
             button

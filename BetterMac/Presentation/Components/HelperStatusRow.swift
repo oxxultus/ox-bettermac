@@ -23,7 +23,7 @@ struct ControlNotice: View {
                 if approval {
                     Button("시스템 설정에서 승인") { model.services.environment.openApprovalSettings() }
                 } else {
-                    Button("설정 열기") { model.selectFeature(.appSettings) }
+                    Button("앱 관리 열기") { model.selectFeature(.appSettings, openManagement: true) }
                 }
             }
             .padding(12)

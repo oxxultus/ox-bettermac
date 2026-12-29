@@ -23,9 +23,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var selectedFeature: Feature = .overview
     @Published private(set) var disabledFeatures = storedDisabledFeatures()
 
-    func selectFeature(_ feature: Feature) {
+    private(set) var openingAppManagement = false
+
+    func selectFeature(_ feature: Feature, openManagement: Bool = false) {
         let destination = feature.destination(excluding: hiddenFeatures)
-        if selectedFeature != destination { selectedFeature = destination }
+        if selectedFeature != destination {
+            openingAppManagement = destination == .appSettings && openManagement
+            selectedFeature = destination
+        }
     }
 
     func recordFeature(_ feature: Feature, enabled: Bool) {

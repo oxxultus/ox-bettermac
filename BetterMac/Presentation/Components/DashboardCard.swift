@@ -12,7 +12,6 @@ struct DashboardCard<Content: View>: View {
     let action: (() -> Void)?
     @ViewBuilder let content: Content
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
 
     init(title: String, symbol: String, minimumHeight: CGFloat = 220, isEnabled: Binding<Bool>? = nil, helpText: String? = nil, actionTitle: String? = nil, actionSymbol: String? = nil, actionDisabled: Bool = false, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -28,14 +27,15 @@ struct DashboardCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
                 HStack(spacing: 9) {
                     Image(systemName: symbol)
-                        .foregroundStyle(.tint)
-                        .frame(width: 28, height: 28)
-                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
-                    Text(title).font(.headline)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(scheme.panelAction)
+                        .frame(width: 21, height: 24)
+                        .accessibilityHidden(true)
+                    Text(title).font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
                 }
                 if let helpText {
                     InfoTip(helpText)
@@ -44,15 +44,9 @@ struct DashboardCard<Content: View>: View {
                 if let actionTitle, let action {
                     Button(action: action) {
                         Label(actionTitle, systemImage: actionSymbol ?? "arrow.right")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .frame(minHeight: 30)
-                            .foregroundStyle(.white)
-                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 6))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PanelActionStyle(kind: .primary))
                     .disabled(actionDisabled)
-                    .opacity(actionDisabled ? 0.5 : 1)
                 }
                 if let isEnabled {
                     Toggle("", isOn: isEnabled)
@@ -67,12 +61,8 @@ struct DashboardCard<Content: View>: View {
                 .disabled(isEnabled?.wrappedValue == false)
         }
         .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .topLeading)
-        .padding(16)
-        .background(scheme == .dark ? Color(rgb: 0x191A1E) : .white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.primary.opacity(contrast == .increased ? 0.32 : 0.1))
-        }
+        .padding(19)
+        .modifier(PanelCardSurface())
     }
 }
 
@@ -91,7 +81,7 @@ struct InfoTip: View {
             Image(systemName: "questionmark.circle")
                 .foregroundStyle(.secondary)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.plain)
         .help(text)
         .popover(isPresented: $isPresented, arrowEdge: .top) {
             Text(text)

@@ -32,12 +32,14 @@ struct ConversionOptions: View {
                     note(dimensions).monospacedDigit()
                 }
                 if format != .png {
+                    Divider()
                     HStack {
+                        Text("압축")
+                        Spacer(minLength: 0)
                         Picker("압축 방식", selection: $conversion.useLimit) {
                             Text("품질").tag(false)
                             Text("목표 용량").tag(true)
                         }.labelsHidden().pickerStyle(.segmented).frame(width: 145)
-                        Spacer()
                         if conversion.capped {
                             TextField("500", text: $conversion.limitKB)
                                 .multilineTextAlignment(.trailing).textFieldStyle(.roundedBorder)
@@ -54,7 +56,7 @@ struct ConversionOptions: View {
                 note(conversion.capped ? "사진마다 목표 용량에 맞게 품질을 조정하고 필요하면 해상도를 낮춥니다." : "원본 비율을 유지하고 확대하지 않습니다. " + hint)
             case .pdf:
                 let input = conversion.selection
-                if input.requiresMerge && input.usesPaper {
+                if (compact || input.requiresMerge) && input.usesPaper {
                     HStack {
                         Text("용지")
                         Spacer()
@@ -62,10 +64,14 @@ struct ConversionOptions: View {
                     }
                 }
                 if input.files.count > 1 && !input.requiresMerge {
-                    Picker("저장 방식", selection: $conversion.merge) {
-                        Text("파일별 PDF").tag(false)
-                        Text("하나로 합치기").tag(true)
-                    }.pickerStyle(.segmented)
+                    HStack {
+                        Text("저장 방식")
+                        Spacer()
+                        Picker("저장 방식", selection: $conversion.merge) {
+                            Text("파일별 PDF").tag(false)
+                            Text("하나로 합치기").tag(true)
+                        }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 260)
+                    }
                 }
                 if input.kinds.contains(.pdf) {
                     note("기존 PDF의 페이지 크기를 유지합니다. 주석, 링크, 양식과 전자 서명은 옮겨지지 않습니다.")

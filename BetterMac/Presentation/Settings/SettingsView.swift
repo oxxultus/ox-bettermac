@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let controlTint = scheme.controlTint(rgb: look.accent)
         NavigationSplitView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
@@ -18,12 +19,12 @@ struct SettingsView: View {
                 .padding(.horizontal, 15).padding(.vertical, 15)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("자주 쓰는 도구").font(.caption).foregroundStyle(.secondary).padding(9)
+                        Text("자주 쓰는 도구").font(.caption).foregroundStyle(scheme.sidebarSecondary).padding(9)
                         ForEach(Feature.sidebar(excluding: model.hiddenFeatures)) { feature in
                             SidebarButton(feature: feature, navigation: navigation)
                         }
                         Divider().padding(.vertical, 10)
-                        Text("환경설정").font(.caption).foregroundStyle(.secondary).padding(9)
+                        Text("환경설정").font(.caption).foregroundStyle(scheme.sidebarSecondary).padding(9)
                         SidebarButton(feature: .appearance, navigation: navigation)
                         SidebarButton(feature: .appSettings, navigation: navigation).keyboardShortcut(",", modifiers: .command)
                     }
@@ -33,11 +34,15 @@ struct SettingsView: View {
                 Divider().padding(.horizontal, 16)
                 AppUpdateButton(inSidebar: true).padding(.horizontal, 11).padding(.vertical, 9)
             }
-            .background(scheme == .dark ? Color(rgb: 0x1A1C23) : Color.clear)
+            .foregroundStyle(scheme.sidebarInk)
+            .tint(scheme.sidebarInk)
+            .accentColor(scheme.sidebarInk)
+            .background(scheme.sidebarSurface.ignoresSafeArea())
             .navigationSplitViewColumnWidth(min: 185, ideal: 216, max: 260)
         } detail: {
             DetailView(feature: model.selectedFeature)
                 .id(model.selectedFeature)
+                .tint(controlTint).accentColor(controlTint)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -46,7 +51,7 @@ struct SettingsView: View {
                 } label: {
                     Image(systemName: model.unreadNotificationCount > 0 ? "bell.badge.fill" : "bell")
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(model.unreadNotificationCount > 0 ? Color.accentColor : Color.primary, Color.primary)
+                        .foregroundStyle(model.unreadNotificationCount > 0 ? controlTint : Color.primary, Color.primary)
                 }
                 .help("알림")
                 .accessibilityLabel(model.unreadNotificationCount > 0 ? "읽지 않은 알림 \(model.unreadNotificationCount)개" : "알림")
@@ -120,6 +125,8 @@ struct SettingsView: View {
 private struct SidebarButton: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var look = MacLook.shared
     let feature: Feature
     let navigation: Namespace.ID
     @State private var hovered = false
@@ -129,22 +136,26 @@ private struct SidebarButton: View {
         Button { model.selectFeature(feature) } label: {
             HStack(spacing: 10) {
                 Image(systemName: feature.symbol).frame(width: 20)
-                Text(feature.title).fontWeight(.medium)
+                Text(feature.title).fontWeight(selected ? .semibold : .medium).lineLimit(1)
             }
-            .foregroundStyle(selected ? Color.accentColor : Color.primary)
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(scheme.sidebarInk)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(height: 37)
             .background {
                 if selected {
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.accentColor.opacity(0.14))
+                        .fill(look.tint.opacity(0.20))
+                        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(scheme.sidebarInk.opacity(0.12)) }
                         .overlay(alignment: .leading) {
-                            Capsule().fill(Color.accentColor).frame(width: 3, height: 16)
+                            Capsule().fill(look.tint)
+                                .overlay { Capsule().fill((scheme == .dark ? Color.white : .black).opacity(0.43)) }
+                                .frame(width: 4, height: 21)
                         }
                         .matchedGeometryEffect(id: "current-page", in: navigation)
                         .transition(.identity)
                 } else {
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(.primary.opacity(hovered ? 0.055 : 0))
+                        .fill(scheme.sidebarInk.opacity(hovered ? 0.055 : 0))
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.11), value: hovered)
                 }
             }

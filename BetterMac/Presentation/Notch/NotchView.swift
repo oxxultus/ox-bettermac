@@ -11,7 +11,7 @@ struct NotchView: View {
     @Namespace private var selection
     @State private var revealed = NotchController.Mode.resting
     private var scheme: ColorScheme { look.mode.scheme ?? systemScheme }
-    private var tint: Color { scheme.notchTint(look.tint) }
+    private var tint: Color { scheme.controlTint(rgb: look.accent) }
 
     private var expression: RobotEyes.Expression {
         if controller.mode == .drop { return .drop }
@@ -43,7 +43,7 @@ struct NotchView: View {
     private var quickPanel: some View {
         let resting = controller.mode == .resting
         let tools = controller.mode == .tools
-        return VStack(spacing: 10) {
+        return VStack(spacing: NotchLayout.spacing) {
             if resting {
                 Color.clear.frame(height: controller.restingSize.height)
             } else {
@@ -53,9 +53,11 @@ struct NotchView: View {
                     if let selected = controller.selected {
                         VStack(spacing: 0) {
                             controls(selected)
-                                .allowsHitTesting(controller.folding != .controls)
                             NotchDisclosure(feature: selected, conversion: conversion)
                         }
+                        .modifier(PanelCardSurface())
+                        .padding(.top, NotchLayout.panelGap - NotchLayout.spacing)
+                        .allowsHitTesting(controller.folding != .controls)
                         .opacity(controller.folding == .controls ? 0 : 1)
                         .id(selected)
                         .transition(.identity)
@@ -70,10 +72,10 @@ struct NotchView: View {
         }
         .padding(.top, resting ? 0 : controller.topInset + 5)
         .padding(.horizontal, resting ? 0 : 21)
-        .padding(.bottom, tools ? (controller.selected == nil ? 29 : 9) : (resting ? 0 : 17))
+        .padding(.bottom, tools ? NotchLayout.grip : (resting ? 0 : 17))
         .frame(maxWidth: .infinity, alignment: .top)
         .overlay(alignment: .bottom) {
-            if tools && controller.selected == nil {
+            if tools {
                 NotchGrip { controller.close() }
             }
         }
@@ -140,19 +142,8 @@ struct NotchView: View {
             if controller.mode == .tools {
                 HStack(spacing: 8) {
                     action("slider.horizontal.3", "모양과 노치") { controller.open(.appearance) }
-                    if watchVPN {
-                        VPNStatus { count, _ in
-                            if count > 0 {
-                                Button(action: controller.showVPNList) {
-                                    Label("VPN \(count)개 연결", systemImage: "checkmark.shield.fill")
-                                }
-                                .buttonStyle(.plain).foregroundStyle(scheme.notchTint(.mint))
-                                .help("VPN 프로필과 설정 열기")
-                            }
-                        }
-                    }
                     Spacer()
-                    if watchVPN {
+                    if watchVPN && controller.selected != .network {
                         VPNStatus { _, conflicts in
                             if conflicts > 0 {
                                 Button(action: controller.showVPNList) {
@@ -208,16 +199,17 @@ struct NotchView: View {
 
     private func action(_ symbol: String, _ label: String, _ perform: @escaping () -> Void) -> some View {
         Button(action: perform) {
-            Image(systemName: symbol).frame(width: 30, height: 30).contentShape(Rectangle())
+            Image(systemName: symbol).frame(width: 30, height: 30)
+                .background(.primary.opacity(0.06), in: Circle()).contentShape(Circle())
         }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel(label).help(label)
     }
 
     private var tiles: some View {
         let grid = controller.grid
-        return Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+        return Grid(horizontalSpacing: NotchLayout.spacing, verticalSpacing: NotchLayout.spacing) {
             if grid.features.isEmpty {
                 Button("표시할 빠른 제어 선택") { controller.open(.appearance) }
-                    .frame(maxWidth: .infinity).frame(height: 106)
+                    .frame(maxWidth: .infinity).frame(height: NotchLayout.tile)
             } else {
                 ForEach(0..<grid.rows, id: \.self) { row in
                     GridRow {
@@ -238,10 +230,13 @@ struct NotchView: View {
             if feature == .network {
                 VPNQuickTile(selected: active, showList: controller.showVPNList,
                              closeList: { controller.pressTile(.network) },
-                             openApp: { controller.open(.network) })
+                             openApp: { controller.open(.network) }) { count, status in
+                    NotchTile(feature: feature, conversion: conversion, vpn: (count, status))
+                }
+                .buttonStyle(NotchTileStyle())
             } else {
                 Button { controller.pressTile(feature) } label: {
-                    NotchTile(feature: feature, conversion: conversion, selected: active)
+                    NotchTile(feature: feature, conversion: conversion)
                 }
                 .buttonStyle(NotchTileStyle())
                 .accessibilityHint(active ? "조작 패널 접기" : "조작 패널 펼치기")
@@ -249,7 +244,7 @@ struct NotchView: View {
         }
         .overlay(alignment: .bottom) {
             if active {
-                Capsule().fill(tint).frame(width: 34, height: 3)
+                Capsule().fill(.primary).frame(width: 34, height: 3)
                     .matchedGeometryEffect(id: "selected-tool", in: selection)
                     .offset(y: 6)
                     .allowsHitTesting(false)
@@ -263,36 +258,41 @@ struct NotchView: View {
     }
 
     @ViewBuilder private func controls(_ feature: Feature) -> some View {
-        let compact = controller.grid.width < 460
-        switch feature {
-        case .battery:
-            if model.batteryProtection && model.chargeEnforcementAvailable {
-                SummaryBatteryCard(model: model, compact: compact)
-            } else {
-                Button("볼트에서 충전 제한 설정 열기") { controller.open(feature) }.summarySurface()
-            }
-        case .turbine: TurbineQuickControl(model: model, compact: compact)
-        case .caffeine: SummaryTimerCard(model: model, compact: compact)
-        case .display: SummaryBrightnessCard(model: model, compact: compact)
-        case .network:
+        let compact = controller.grid.width < 540
+        if feature == .network {
             ScrollView {
                 VPNQuickControls { controller.open(.network) }
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    .buttonStyle(PanelActionStyle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, compact ? 12 : NotchLayout.inset)
+                    .padding(.top, 15).padding(.bottom, 6)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controller.fitVPNList($0) }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: controller.vpnHeight)
-            .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
-        case .translation:
-            if #available(macOS 15, *) {
-                TranslationControls(translation: model.translation, surface: .notch)
-                    .summarySurface()
+        } else {
+            VStack(spacing: 10) {
+                NotchHeading(feature: feature)
+                Group {
+                    switch feature {
+                    case .battery: SummaryBatteryCard(model: model, compact: compact)
+                    case .turbine: TurbineQuickControl(model: model, compact: compact)
+                    case .caffeine: SummaryTimerCard(model: model, compact: compact) { controller.pressDisclosure() }
+                    case .display: SummaryBrightnessCard(model: model, compact: compact)
+                    case .translation:
+                        if #available(macOS 15, *) {
+                            TranslationControls(translation: model.translation, surface: .notch)
+                        }
+                    case .conversion: ConversionControls(conversion: conversion, compact: true, narrow: compact)
+                    default: EmptyView()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-        case .conversion:
-            ConversionControls(conversion: conversion, compact: true)
-                .padding(.horizontal, 18).frame(height: conversion.message == nil ? 176 : 220)
-                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 20))
-        default: EmptyView()
+            .padding(.horizontal, compact ? 12 : NotchLayout.inset)
+            .padding(.vertical, 15)
+            .frame(height: NotchLayout.surfaceHeight(feature: feature, width: controller.grid.width,
+                                                    hasMessage: conversion.message != nil))
         }
     }
 }

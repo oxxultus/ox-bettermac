@@ -20,28 +20,7 @@ struct Workspace: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 12) {
-        if m.screen == .home {
-          Text("VPN 프로필").font(.title3.weight(.semibold))
-        } else {
-          Button { m.screen = .home } label: { Label("프로필 목록", systemImage: "chevron.left") }
-            .buttonStyle(.plain)
-        }
-        Spacer()
-        if m.screen == .home {
-          Button { m.beginAddition() } label: { Label("프로필 추가", systemImage: "plus") }
-            .fixedSize()
-        }
-        Glyph("arrow.clockwise", "새로 고침") { m.refreshWorkspace() }.disabled(m.refreshing)
-        Menu {
-          Button("대역 비교") { m.screen = .ranges }
-          Button("사용량") { m.screen = .usage }
-          Button("연결 기록") { m.screen = .history }
-          Divider()
-          Button("VPN 설정") { m.screen = .settings }
-        } label: { Label("VPN 도구", systemImage: "slider.horizontal.3") }
-        .fixedSize()
-      }
+      navigation
       if let error = m.vaultError {
         HStack {
           Label(error, systemImage: "lock.trianglebadge.exclamationmark")
@@ -134,6 +113,50 @@ struct Workspace: View {
     }
     #endif
   }
+  private var navigation: some View {
+    HStack(spacing: 6) {
+      ViewThatFits(in: .horizontal) {
+        tabs(icons: true).fixedSize()
+        tabs(icons: false).fixedSize()
+        ScrollView(.horizontal, showsIndicators: false) { tabs(icons: false) }
+      }
+      Spacer(minLength: 0)
+      Glyph("arrow.clockwise", "새로 고침") { m.refreshWorkspace() }.disabled(m.refreshing)
+    }
+    .background(alignment: .bottom) { Rectangle().fill(.primary.opacity(0.12)).frame(height: 1) }
+  }
+
+  private func tabs(icons: Bool) -> some View {
+    HStack(spacing: icons ? 14 : 2) {
+      tab(.home, "프로필", "shield", icons)
+      tab(.ranges, "대역 비교", "arrow.left.arrow.right", icons)
+      tab(.usage, "사용량", "chart.bar", icons)
+      tab(.history, "연결 기록", "clock", icons)
+      tab(.settings, "VPN 설정", "slider.horizontal.3", icons)
+    }
+  }
+
+  private func tab(_ screen: Screen, _ name: String, _ symbol: String, _ icons: Bool) -> some View {
+    let back = screen == .home && m.screen.isProfile
+    let selected = m.screen == screen || back
+    return Button { m.screen = screen } label: {
+      HStack(spacing: 7) {
+        if back || icons { Image(systemName: back ? "chevron.left" : symbol).accessibilityHidden(true) }
+        Text(name).font(.system(size: icons ? 14 : 13, weight: selected ? .semibold : .medium))
+      }
+      .foregroundStyle(selected ? Color.primary : Color.secondary)
+      .padding(.horizontal, icons ? 10 : 7).frame(height: 42)
+      .overlay(alignment: .bottom) {
+        if selected { Capsule().fill(Color.vpn).frame(height: 3) }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .help(back ? "프로필 목록으로 돌아가기" : name)
+    .accessibilityLabel(back ? "프로필 목록으로 돌아가기" : name)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
   private var l2tpInterval: Duration {
     if m.l2tpRequest != nil { return .seconds(1) }
     return .seconds(m.screen.isL2TP || m.screen == .home || m.screen == .ranges ? 3 : 20)
@@ -185,5 +208,22 @@ struct Workspace: View {
             .secondary)
       }
     }
+  }
+}
+
+
+// Keep the network tools with the profile list, without losing access to a running test.
+@MainActor public struct VPNHomeAccessory<Content: View>: View {
+  @ObservedObject private var m = VPNView.shared
+  private let alwaysVisible: Bool
+  private let content: Content
+
+  public init(alwaysVisible: Bool, @ViewBuilder content: () -> Content) {
+    self.alwaysVisible = alwaysVisible
+    self.content = content()
+  }
+
+  public var body: some View {
+    if m.screen == .home || alwaysVisible { content }
   }
 }

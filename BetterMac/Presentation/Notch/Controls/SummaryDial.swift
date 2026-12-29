@@ -1,53 +1,6 @@
 import AppKit
 import SwiftUI
 
-private struct SummarySurface: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        content
-            .padding(.horizontal, 15)
-            .padding(.vertical, 13)
-            .frame(maxWidth: .infinity)
-            .frame(height: 176)
-            .background(scheme == .light ? Color.white : Color(rgb: 0x191C23), in: shape)
-            .overlay { shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.34 : 0.12), lineWidth: 0.8) }
-    }
-}
-
-extension View {
-    func summarySurface() -> some View { modifier(SummarySurface()) }
-}
-
-struct SummaryHeading: View {
-    @EnvironmentObject private var model: AppModel
-    @State private var hovered = false
-    let feature: Feature
-    let title: String
-    let color: Color
-
-    var body: some View {
-        Button {
-            model.openFeature(feature)
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: feature.symbol).font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(color).frame(width: 25, height: 25)
-                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(title).font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .underline(hovered).lineLimit(1).fixedSize()
-            }
-            .frame(height: 22).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovered = $0 }
-        .help("\(feature.title) 열기")
-        .accessibilityLabel("\(title) 세부 설정 열기")
-    }
-}
-
 struct SummarySpinningFan: View {
     let rpm: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -84,6 +37,7 @@ struct SummaryDial: View {
     let color: Color
     var diameter: CGFloat = 88
     var valueColor: Color? = nil
+    var caption: String? = nil
     let commit: (Double) -> Void
     @State private var draft = 0.0
     @State private var editing = false
@@ -105,9 +59,11 @@ struct SummaryDial: View {
             Circle().trim(from: 0, to: visibleFraction * 0.75)
                 .stroke(color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(135))
-            Circle().inset(by: 8).trim(from: 0, to: 0.75)
-                .stroke(.secondary.opacity(0.52), style: StrokeStyle(lineWidth: 2.6, dash: [1, (diameter - 16) * .pi / 32 - 1]))
-                .rotationEffect(.degrees(135))
+            if caption == nil {
+                Circle().inset(by: 8).trim(from: 0, to: 0.75)
+                    .stroke(.secondary.opacity(0.52), style: StrokeStyle(lineWidth: 2.6, dash: [1, (diameter - 16) * .pi / 32 - 1]))
+                    .rotationEffect(.degrees(135))
+            }
             Circle().fill(.white)
                 .frame(width: 12, height: 12)
                 .overlay { Circle().strokeBorder(color, lineWidth: 2.5) }
@@ -120,9 +76,13 @@ struct SummaryDial: View {
             }
             .monospacedDigit()
             .foregroundStyle(valueColor ?? .primary)
-            .offset(y: -1)
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(color).offset(y: diameter * 0.38)
+            .offset(y: caption == nil ? -1 : -7)
+            if let caption {
+                Text(caption).font(.caption.weight(.medium)).foregroundStyle(.secondary).offset(y: 17)
+            } else {
+                Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(color).offset(y: diameter * 0.38)
+            }
             DialInput(value: shown, range: range, step: step, enabled: enabled) { next, finished, scroll in
                 draft = next
                 editing = true
@@ -257,190 +217,122 @@ private struct DialInput: NSViewRepresentable {
     }
 }
 
+private struct NotchDial: View {
+    let title: String
+    let caption: String
+    let symbol: String
+    let color: Color
+    let value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let compact: Bool
+    let commit: (Double) -> Void
+
+    var body: some View {
+        HStack(spacing: compact ? 7 : 25) {
+            stepButton(-5)
+            SummaryDial(value: value, range: range, step: step, title: title, symbol: symbol,
+                        color: color, diameter: compact ? 80 : 94,
+                        caption: caption, commit: commit)
+            stepButton(5)
+        }
+        .frame(maxWidth: compact ? nil : .infinity)
+    }
+
+    private func stepButton(_ delta: Double) -> some View {
+        Button { commit(min(range.upperBound, max(range.lowerBound, value + delta))) } label: {
+            Image(systemName: delta < 0 ? "minus" : "plus")
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: compact ? 30 : 38, height: compact ? 30 : 38)
+                .overlay { Circle().strokeBorder(.primary.opacity(0.16)) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(delta < 0 ? value <= range.lowerBound : value >= range.upperBound)
+        .accessibilityLabel("\(title) 5% \(delta < 0 ? "낮추기" : "높이기")")
+    }
+}
+
 struct SummaryBrightnessCard: View {
     @EnvironmentObject private var controller: NotchController
     @ObservedObject var model: AppModel
     let compact: Bool
-    private let color: Color = .orange
-    private let title = "밝기"
-    private let symbol = "sun.max.fill"
-    private var value: Double { model.brightness }
-    private var offline: Bool { model.displayID == 0 }
-
-    private func setValue(_ value: Double) {
-        model.setDisplayBrightness(displayID: model.displayID, percent: value)
-    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                SummaryHeading(feature: .display, title: title, color: color)
-                Spacer()
-                if model.refreshRate > 0 && !offline {
-                    Text("\(model.refreshRate) Hz").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                }
-            }
-            if compact {
-                dial
-                deviceSelector
-            } else {
-                HStack(spacing: 22) {
-                    dial.frame(maxWidth: .infinity)
-                    Divider().frame(height: 84)
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text("디스플레이").font(.caption).foregroundStyle(.secondary)
-                        deviceSelector
-                        if !offline {
-                            Text(model.resolution)
-                                .font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: .infinity)
-            }
-        }
-        .summarySurface()
-    }
-
-    private var dial: some View {
-        HStack(spacing: 8) {
-            stepButton(-5)
-            SummaryDial(value: value, range: 0...100, step: 1, title: title, symbol: symbol,
-                        color: color, diameter: compact ? 88 : 102, commit: setValue)
-                .id(model.displayID)
-            stepButton(5)
-        }
-        .disabled(offline)
-        .frame(maxWidth: compact ? .infinity : nil, maxHeight: .infinity)
-    }
-
-    private func stepButton(_ delta: Double) -> some View {
-        Button { setValue(min(100, max(0, value + delta))) } label: {
-            Image(systemName: delta < 0 ? "minus" : "plus").font(.system(size: 11, weight: .semibold))
-                .frame(width: 26, height: 26)
-                .background(.primary.opacity(0.055), in: Circle()).contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(delta < 0 ? value <= 0 : value >= 100)
-        .accessibilityLabel("\(title) 5% \(delta < 0 ? "낮추기" : "높이기")")
-    }
-
-    @ViewBuilder private var deviceSelector: some View {
+        let offline = model.displayID == 0
         let name = model.displays.first(where: { $0.displayID == model.displayID })?.name ?? model.displayName
-        let canSelect = model.displays.count > 1
-        let label = HStack(spacing: 5) {
-            Image(systemName: "display")
-            Text(offline ? ("디스플레이 없음") : name)
-                .lineLimit(1).truncationMode(.middle)
+        HStack(spacing: compact ? 8 : 20) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("디스플레이").foregroundStyle(.secondary)
+                let display = Text(offline ? "디스플레이 없음" : name)
+                    .font(.system(size: compact ? 17 : 23, weight: .semibold))
+                    .lineLimit(1).truncationMode(.middle)
+                if model.displays.count > 1 {
+                    Button { controller.pressDisclosure() } label: { display }
+                        .buttonStyle(.plain).accessibilityLabel("디스플레이 선택").accessibilityValue(name)
+                        .help(name)
+                } else { display.help(name) }
+                if !offline {
+                    let rate = model.refreshRate > 0 ? " · " + model.refreshRate.formatted() + " Hz" : ""
+                    Text(model.resolution + rate).font(.callout).monospacedDigit()
+                        .foregroundStyle(Color.secondary).lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Divider().frame(height: 84)
+            NotchDial(title: "밝기", caption: "밝기", symbol: "sun.max.fill", color: .orange, value: model.brightness,
+                      range: 0...100, step: 1, compact: compact) {
+                model.setDisplayBrightness(displayID: model.displayID, percent: $0)
+            }
+            .id(model.displayID).disabled(offline)
         }
-        .font(.system(size: compact ? 11 : 13, weight: .medium))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, minHeight: 24, alignment: compact ? .center : .leading)
-        .contentShape(Rectangle())
-        if canSelect {
-            Button { controller.pressDisclosure() } label: { label }
-            .buttonStyle(.plain)
-            .controlSize(.small)
-            .frame(minHeight: 23).padding(.horizontal, 8)
-            .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
-            .help(name).accessibilityLabel("디스플레이 선택").accessibilityValue(name)
-        } else { label.help(name) }
     }
 }
 
 struct SummaryBatteryCard: View {
     @ObservedObject var model: AppModel
     let compact: Bool
-    @Environment(\.colorScheme) private var colorScheme
-    private var color: Color { model.batteryPowerState.color }
-    private var valueColor: Color {
-        // Darken system colors only for text on white cards.
-        guard colorScheme == .light, let ink = NSColor(color).blended(withFraction: 0.22, of: .black) else { return color }
-        return Color(nsColor: ink)
-    }
+    @Environment(\.colorScheme) private var scheme
     private var hasReading: Bool { model.batteryState != "알 수 없음" && model.batteryState != "확인 중" }
+    private var available: Bool { model.batteryProtection && model.chargeEnforcementAvailable }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                SummaryHeading(feature: .battery, title: "충전 상한", color: color)
-                Spacer()
-                if let temperature = model.batteryTemperature {
-                    Label(String(format: "%.1f°C", temperature), systemImage: "thermometer.medium")
-                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: compact ? 6 : 20) {
-                VStack(alignment: .leading, spacing: compact ? 5 : 9) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) { readings }.fixedSize()
-                        VStack(alignment: .leading, spacing: 4) { readings }
+        HStack(spacing: compact ? 8 : 20) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("현재 잔량")
+                    Spacer(minLength: 2)
+                    if let temperature = model.batteryTemperature {
+                        Text(String(format: "%.1f°C", temperature)).monospacedDigit()
                     }
-                    if hasReading { batteryScale }
-                    if !compact {
-                        Text(observation)
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            .help(model.batteryPowerState == .automatic ? observation : model.batteryLimitObservation.message ?? observation)
-                    }
+                }.font(.callout).foregroundStyle(.secondary)
+                Text(hasReading ? "\(model.batteryLevel)%" : "—")
+                    .font(.system(size: 29, weight: .semibold, design: .rounded))
+                    .monospacedDigit().accessibilityLabel(hasReading ? "현재 잔량 \(model.batteryLevel)%" : "잔량 확인 중")
+                Text(model.batteryPowerStatus).font(.callout.weight(.medium))
+                    .foregroundStyle(scheme.notchTint(model.batteryPowerState.color))
+                    .help(model.batteryPowerHelp)
+                if available {
+                    Text(observation).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        .help(model.batteryLimitObservation.message ?? observation)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !compact { Divider().frame(height: 90) }
-                VStack(spacing: 0) {
-                    SummaryDial(value: model.chargeLimit, range: (model.allowChargeLimitsBelow80 ? 30.0 : 80.0)...100,
-                                step: 5, title: "충전 상한", symbol: "bolt.fill", color: color,
-                                diameter: compact ? 74 : 92, valueColor: valueColor) { model.chargeLimit = $0 }
-                        .disabled(model.batteryFeatureTransitioning || model.batteryHelperUpdateInProgress || model.batteryPolicyNeedsUpdate)
-                    Text("충전 상한").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                }
-                .frame(width: compact ? 88 : 120)
             }
-            .frame(maxHeight: .infinity)
-        }
-        .summarySurface()
-    }
-
-    @ViewBuilder private var readings: some View {
-        Text(hasReading ? "\(model.batteryLevel)%" : "—")
-            .font(.system(size: compact ? 29 : 37, weight: .semibold, design: .rounded))
-            .foregroundStyle(valueColor)
-            .monospacedDigit().accessibilityLabel(hasReading ? "현재 잔량 \(model.batteryLevel)%" : "잔량 확인 중")
-        Text(compactStatus).font(compact ? .caption : .callout).foregroundStyle(.secondary)
-            .accessibilityLabel(model.batteryPowerStatus + " · " + observation)
-            .help(model.batteryPowerHelp)
-    }
-
-    private var compactStatus: String {
-        if model.batteryPowerState == .automatic { return model.batteryPowerStatus }
-        if compact {
-            switch model.batteryLimitObservation.state {
-            case .systemGauging: return "보정 중"
-            case .aboveLimit: return "상한 초과"
-            default: break
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Divider().frame(height: 84)
+            if available {
+                NotchDial(title: "충전 상한", caption: "상한", symbol: "bolt.fill", color: model.batteryPowerState.color,
+                          value: model.chargeLimit, range: (model.allowChargeLimitsBelow80 ? 30.0 : 80.0)...100,
+                          step: 5, compact: compact) { model.chargeLimit = $0 }
+                    .disabled(model.batteryFeatureTransitioning || model.batteryHelperUpdateInProgress ||
+                              model.batteryPolicyNeedsUpdate || model.calibrationMode)
+            } else {
+                VStack(spacing: 10) {
+                    Text(model.batteryProtection ? "충전 제어 권한이 필요합니다" : "충전 보호가 꺼져 있습니다")
+                        .font(.callout).multilineTextAlignment(.center)
+                    Button("볼트에서 설정 열기") { model.openFeature(.battery) }.buttonStyle(PanelActionStyle())
+                }.frame(maxWidth: .infinity)
             }
         }
-        return model.batteryPowerStatus
-    }
-
-    private var batteryScale: some View {
-        let segments = compact ? 14 : 32
-        let filled = Int((Double(segments * model.batteryLevel) / 100).rounded())
-        let tint = color
-        let target = model.chargeLimit
-        return Canvas { context, size in
-            let step = size.width / CGFloat(segments)
-            for index in 0..<segments {
-                let rect = CGRect(x: CGFloat(index) * step, y: 3, width: max(1, step - 2), height: size.height - 6)
-                let charged = index < filled
-                context.fill(Path(roundedRect: rect, cornerRadius: 1.5), with: .color(charged ? tint : .secondary.opacity(0.18)))
-            }
-            let limit = min(size.width - 1, max(1, size.width * target / 100))
-            context.fill(Path(roundedRect: CGRect(x: limit - 1, y: 0, width: 2, height: size.height), cornerRadius: 1),
-                         with: .color(.primary))
-        }
-        .frame(height: compact ? 16 : 22)
-        .help("현재 잔량 \(model.batteryLevel)% · 설정 상한 \(Int(model.chargeLimit))%")
-        .accessibilityHidden(true)
     }
 
     private var observation: String {

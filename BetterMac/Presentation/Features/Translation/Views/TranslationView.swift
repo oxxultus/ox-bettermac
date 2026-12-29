@@ -9,12 +9,12 @@ struct TranslationView: View {
             DashboardCard(title: "텍스트 번역", symbol: Feature.translation.symbol, minimumHeight: 0) {
                 TranslationControls(translation: translation, surface: .sidebar)
             }
-            VStack(alignment: .leading, spacing: 8) {
+            DashboardCard(title: "번역 도구", symbol: "slider.horizontal.3", minimumHeight: 0) {
                 Label("한·영 자동은 한국어를 영어로, 다른 언어를 한국어로 번역합니다.", systemImage: "character.bubble")
                 Label("다른 앱에서 문장을 선택한 뒤 서비스 → BetterMac으로 번역을 선택하세요.", systemImage: "cursorarrow.click")
                 Label("이 Mac에서 번역합니다. 처음 사용하는 언어는 다운로드가 필요할 수 있습니다.", systemImage: "lock")
             }
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -24,6 +24,7 @@ struct TranslationView: View {
 struct TranslationControls: View {
     @Bindable var translation: TextTranslation
     let surface: TextTranslation.Surface
+    @Environment(\.colorScheme) private var scheme
     @FocusState private var editing: Bool
     @State private var copied = false
     @State private var clipboardError: String?
@@ -31,16 +32,13 @@ struct TranslationControls: View {
 
     var body: some View {
         VStack(spacing: notch ? 8 : 14) {
-            languageRow
             if notch {
-                HStack(spacing: 10) { input; result }
+                panes(narrow: false)
             } else {
                 GeometryReader { proxy in
-                    let layout = proxy.size.width < 536 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-                    layout { input; result }
-                        .frame(width: proxy.size.width, height: proxy.size.height)
+                    panes(narrow: proxy.size.width < 510)
                 }
-                .frame(height: 235)
+                .frame(height: 258)
             }
             actions
         }
@@ -64,17 +62,39 @@ struct TranslationControls: View {
         } message: { Text(clipboardError ?? "") }
     }
 
-    private var languageRow: some View {
-        HStack(spacing: 8) {
-            languageMenu("원문 언어", value: $translation.source, auto: "자동 감지", detected: translation.output?.source)
+    private func panes(narrow: Bool) -> some View {
+        let layout = narrow ? AnyLayout(VStackLayout(spacing: 3)) : AnyLayout(HStackLayout(spacing: 5))
+        return layout {
+            pane(isSource: true) { input }
             Button { translation.swap() } label: {
-                Image(systemName: "arrow.left.arrow.right").frame(width: 28, height: 22)
+                Image(systemName: narrow ? "arrow.up.arrow.down" : "arrow.left.arrow.right").frame(width: 28, height: 22)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(translation.output == nil && (translation.source == nil || translation.target == nil || translation.source == translation.target))
             .accessibilityLabel("언어 바꾸기").help("번역 결과를 원문으로 바꾸고 언어 전환")
-            languageMenu("번역 언어", value: $translation.target, auto: "한·영 자동", detected: translation.output?.target)
+            pane(isSource: false) { result }
+        }
+    }
+
+    private func pane(isSource: Bool, @ViewBuilder content: () -> some View) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if isSource {
+                    languageMenu("원문 언어", value: $translation.source, auto: "자동 감지", detected: translation.output?.source)
+                } else {
+                    languageMenu("번역 언어", value: $translation.target, auto: "한·영 자동", detected: translation.output?.target)
+                }
+            }
+            .padding(.horizontal, notch ? 10 : 14).padding(.top, notch ? 6 : 10)
+            content()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isSource ? Color.primary.opacity(0.03) : scheme.panelAction.opacity(0.07), in: shape)
+        .overlay {
+            shape.strokeBorder(isSource && editing ? scheme.panelAction.opacity(0.75) : Color.primary.opacity(0.12))
+                .allowsHitTesting(false)
         }
     }
 
@@ -96,12 +116,12 @@ struct TranslationControls: View {
                 Image(systemName: "chevron.down").font(.caption.weight(.medium)).foregroundStyle(.secondary)
             }
             .font(.system(size: notch ? 13 : 14, weight: .semibold))
-            .frame(maxWidth: .infinity, minHeight: 24)
+            .frame(minHeight: 24)
             .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden)
         .tint(.primary).accentColor(.primary)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel(label).accessibilityValue(title)
         .help(label + " · " + title)
     }
@@ -120,11 +140,6 @@ struct TranslationControls: View {
             }
             .font(.system(size: notch ? 13 : 16))
             .padding(.horizontal, notch ? 5 : 10).padding(.vertical, notch ? 8 : 14)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10).strokeBorder(editing ? Color.accentColor.opacity(0.65) : .primary.opacity(0.12))
-                    .allowsHitTesting(false)
-            }
     }
 
     private var result: some View {
@@ -153,20 +168,25 @@ struct TranslationControls: View {
         .id(translation.request?.id)
         .font(.system(size: notch ? 13 : 16))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityLabel("번역 결과")
     }
 
     private var actions: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Button(action: paste) {
-                Label("붙여넣고 번역", systemImage: "doc.on.clipboard")
+                ViewThatFits(in: .horizontal) {
+                    Label("붙여넣고 번역", systemImage: "doc.on.clipboard").fixedSize()
+                    Image(systemName: "doc.on.clipboard")
+                }
             }
+            .accessibilityLabel("붙여넣고 번역")
             .help("클립보드의 텍스트로 원문을 바꾸고 바로 번역")
             Button { translation.clear(); editing = true } label: {
-                Image(systemName: "xmark.circle").frame(width: 22, height: 22)
+                ViewThatFits(in: .horizontal) {
+                    Label("지우기", systemImage: "xmark").fixedSize()
+                    Image(systemName: "xmark")
+                }
             }
-            .buttonStyle(.plain).foregroundStyle(.secondary)
             .disabled(translation.text.isEmpty)
             .accessibilityLabel("원문과 번역 결과 지우기").help("모두 지우기")
             Spacer(minLength: 0)
@@ -191,11 +211,11 @@ struct TranslationControls: View {
                 }
                 .accessibilityLabel("번역")
                 .keyboardShortcut(.return, modifiers: .command)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(PanelActionStyle(kind: .primary))
                 .disabled(!translation.hasText)
             }
         }
-        .controlSize(.regular)
+        .buttonStyle(PanelActionStyle())
     }
 
     private func paste() {

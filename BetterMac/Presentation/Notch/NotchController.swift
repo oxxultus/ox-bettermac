@@ -24,7 +24,10 @@ final class NotchController: ObservableObject {
         case .tools: return CGSize(width: grid.width, height: visibleHeight)
         }
     }
-    var tileHeight: CGFloat { topInset + 192 + CGFloat(grid.rows - 1) * 116 }
+    var tileHeight: CGFloat {
+        topInset + NotchLayout.header + CGFloat(grid.rows) * NotchLayout.tile
+            + CGFloat(grid.rows - 1) * NotchLayout.spacing + NotchLayout.grip
+    }
     private var visibleHeight: CGFloat {
         switch folding {
         case .controls: tileHeight
@@ -254,17 +257,19 @@ final class NotchController: ObservableObject {
         case .tools:
             width = grid.width
             let extra: CGFloat
+            let panelInsets = NotchLayout.panelGap + NotchLayout.disclosure
             switch selected {
             case .network:
                 // Keep the list and the secondary controls separately scrollable on short displays.
-                let available = screen.frame.maxY - screen.visibleFrame.minY - tileHeight - 34
+                let available = screen.frame.maxY - screen.visibleFrame.minY - tileHeight - panelInsets - 12
                 let height = min(vpnContentHeight, max(96, min(358, floor(available * 0.59))))
                 if height != vpnHeight { vpnHeight = height }
                 extra = height
-            case .conversion: extra = model.conversion.message == nil ? 176 : 220
-            default: extra = 176
+            case .none: extra = 0
+            case .some(let feature):
+                extra = NotchLayout.surfaceHeight(feature: feature, width: grid.width, hasMessage: model.conversion.message != nil)
             }
-            let base = tileHeight + (selected == nil ? 0 : 22 + extra)
+            let base = tileHeight + (selected == nil ? 0 : panelInsets + extra)
             let room = max(64, screen.frame.maxY - screen.visibleFrame.minY - base - 12)
             let target = min(measuredHeight, room)
             if target != detailHeight { detailHeight = target }

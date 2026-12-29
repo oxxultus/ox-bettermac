@@ -39,9 +39,9 @@ private struct DisplayModeControls: View {
     private var standard: [DisplayModeOption] { catalog.resolutions.filter { !$0.isHiDPI } }
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 265), spacing: 12)], spacing: 12) {
+        VStack(spacing: 14) {
             DisplayControlPanel(title: "화면 크기", symbol: "rectangle.arrowtriangle.2.outward",
-                                helpText: "보이는 작업 공간의 크기입니다. HiDPI는 더 많은 픽셀로 글자와 이미지를 그립니다.", minimumHeight: 116) {
+                                helpText: "보이는 작업 공간의 크기입니다. HiDPI는 더 많은 픽셀로 글자와 이미지를 그립니다.") {
                 Menu {
                     if !hiDPI.isEmpty {
                         Section("HiDPI") { choices(hiDPI) }
@@ -61,7 +61,7 @@ private struct DisplayModeControls: View {
                 }
             }
             DisplayControlPanel(title: "주사율", symbol: "gauge.with.dots.needle.50percent",
-                                helpText: "같은 화면 크기와 렌더링 해상도를 지원하는 주사율입니다.", minimumHeight: 116) {
+                                helpText: "같은 화면 크기와 렌더링 해상도를 지원하는 주사율입니다.") {
                 if catalog.rates.count > 1 {
                     Menu {
                         ForEach(catalog.rates) { mode in
@@ -103,6 +103,15 @@ private struct DisplayModeControls: View {
 }
 
 struct DisplayView: View {
+    @State private var inspectedID: CGDirectDisplayID?
+
+    // Browsing displays must not change the target of the notch brightness control.
+    private var inspected: DisplaySnapshot? {
+        model.displays.first { $0.id == inspectedID }
+            ?? model.displays.first { $0.id == model.displayID }
+            ?? model.displays.first
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var model: AppModel
 
@@ -132,37 +141,44 @@ struct DisplayView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 260)
             }
-            ForEach(model.displays) { display in
-                    DashboardCard(title: display.name, symbol: "display", minimumHeight: 0, helpText: "상단에서 현재 출력을 확인하고, 아래 메뉴에서 해상도·주사율을 선택하거나 밝기 슬라이더를 조절합니다.") {
-                        if let catalog = display.catalog {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 14)], spacing: 12) {
-                                if let panel = display.panelSize {
-                                    MetricValue(title: "패널 해상도", value: panel.title, symbol: "display")
-                                }
-                                MetricValue(title: "렌더링 해상도", value: catalog.current.pixels.title, symbol: "rectangle.inset.filled")
-                                MetricValue(title: "화면 배율", value: catalog.current.isHiDPI ? "HiDPI" : "일반", symbol: "sparkles.rectangle.stack")
-                                MetricValue(title: "HDR", value: display.hdrCapable ? "지원" : "미지원", symbol: "sun.max")
+            if let display = inspected {
+                if model.displays.count > 1 {
+                    PanelTabs(model.displays.enumerated().map { index, item in
+                        let repeated = model.displays.filter { $0.name == item.name }.count > 1
+                        return (item.id, repeated ? "\(item.name) · \(index + 1)" : item.name)
+                    }, selection: Binding(get: { display.id }, set: { inspectedID = $0 }))
+                }
+                DashboardCard(title: display.name, symbol: "display", minimumHeight: 0, helpText: "상단에서 현재 출력을 확인하고, 아래 메뉴에서 해상도·주사율을 선택하거나 밝기 슬라이더를 조절합니다.") {
+                    if let catalog = display.catalog {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 144), spacing: 14)], spacing: 12) {
+                            if let panel = display.panelSize {
+                                MetricValue(title: "패널 해상도", value: panel.title, symbol: "display")
                             }
-                            Divider()
-                            DisplayModeControls(display: display, catalog: catalog)
-                                .disabled(model.displayPreview != nil || display.isMirrored || model.changingDisplayProfile)
-                        }
-                        DisplayControlPanel(title: "밝기", symbol: "sun.max", helpText: "내장 화면, DDC/CI 외부 모니터, 소프트웨어 디밍을 자동으로 선택합니다.") {
-                            if let brightness = display.brightness {
-                                DisplayBrightnessControl(
-                                    displayID: display.displayID,
-                                    brightness: brightness,
-                                    onCommit: { model.setDisplayBrightness(displayID: display.displayID, percent: $0) }
-                                )
-                                LabeledContent("제어 방식", value: display.brightnessMethod)
-                                    .font(.caption)
-                            } else {
-                                LabeledContent("상태", value: "DDC/CI 필요")
-                                Text("이 모니터는 macOS 표준 밝기 제어를 제공하지 않습니다.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
+                            MetricValue(title: "렌더링 해상도", value: catalog.current.pixels.title, symbol: "rectangle.inset.filled")
+                            MetricValue(title: "화면 배율", value: catalog.current.isHiDPI ? "HiDPI" : "일반", symbol: "sparkles.rectangle.stack")
+                            MetricValue(title: "HDR", value: display.hdrCapable ? "지원" : "미지원", symbol: "sun.max")
                         }
                     }
+                    DisplayControlPanel(title: "밝기", symbol: "sun.max", width: 380, helpText: "내장 화면, DDC/CI 외부 모니터, 소프트웨어 디밍을 자동으로 선택합니다.") {
+                        if let brightness = display.brightness {
+                            DisplayBrightnessControl(
+                                displayID: display.displayID,
+                                brightness: brightness,
+                                onCommit: { model.setDisplayBrightness(displayID: display.displayID, percent: $0) }
+                            )
+                            LabeledContent("제어 방식", value: display.brightnessMethod)
+                                .font(.caption)
+                        } else {
+                            LabeledContent("상태", value: "DDC/CI 필요")
+                            Text("이 모니터는 macOS 표준 밝기 제어를 제공하지 않습니다.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let catalog = display.catalog {
+                        DisplayModeControls(display: display, catalog: catalog)
+                            .disabled(model.displayPreview != nil || display.isMirrored || model.changingDisplayProfile)
+                    }
+                }.id(display.id)
             }
         }
         .opacity(model.displayFeatureEnabled ? 1 : 0.5)
@@ -175,31 +191,31 @@ private struct DisplayControlPanel<Content: View>: View {
     let title: String
     let symbol: String
     let helpText: String
-    let minimumHeight: CGFloat
+    let width: CGFloat
     @ViewBuilder let content: Content
 
-    init(title: String, symbol: String, helpText: String, minimumHeight: CGFloat = 0, @ViewBuilder content: () -> Content) {
+    init(title: String, symbol: String, width: CGFloat = 296, helpText: String, @ViewBuilder content: () -> Content) {
         self.title = title
         self.symbol = symbol
         self.helpText = helpText
-        self.minimumHeight = minimumHeight
+        self.width = width
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Divider()
+        HStack(alignment: .top, spacing: 14) {
             HStack(spacing: 7) {
-                Image(systemName: symbol).foregroundStyle(.tint)
-                Text(title).font(.subheadline.weight(.semibold))
+                Image(systemName: symbol).foregroundStyle(.secondary)
+                Text(title).font(.headline)
                 InfoTip(helpText)
-                Spacer()
             }
-            content
+            .fixedSize().frame(minHeight: 32)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 7) { content }
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: width, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity, minHeight: minimumHeight, alignment: .topLeading)
-        .padding(12)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.7), in: RoundedRectangle(cornerRadius: 9))
-        .overlay { RoundedRectangle(cornerRadius: 9).stroke(Color(nsColor: .separatorColor).opacity(0.65)) }
     }
 }
 
@@ -212,8 +228,7 @@ private struct SelectionMenuLabel: View {
             Image(systemName: symbol).foregroundStyle(.secondary)
             Text(value).lineLimit(1)
             Spacer()
-            Text("선택").font(.caption.weight(.medium)).foregroundStyle(.tint)
-            Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.tint)
+            Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: 38)

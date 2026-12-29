@@ -6,7 +6,7 @@ struct NotchDisclosure: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var controller: NotchController
     @State private var hoverTask: Task<Void, Never>?
-    @State private var historyCount = 10
+    private var compact: Bool { controller.grid.width < 540 }
 
     private var title: String {
         switch feature {
@@ -21,22 +21,50 @@ struct NotchDisclosure: View {
         }
     }
 
+    @ViewBuilder private var summary: some View {
+        switch feature {
+        case .battery:
+            if model.chargeEnforcementAvailable && model.batteryProtection { Text("5% 단위 조절") }
+        case .turbine: TurbineModeLabel(model: model)
+        case .caffeine: Text("최대 24시간")
+        case .display: Text("화면 \(model.displays.count)대")
+        case .network: Text(model.ethernetConnected ? "유선 연결" : model.wifiConnected ? "Wi-Fi 연결" : "연결 안 됨")
+        case .translation:
+            if #available(macOS 15, *) {
+                Text(model.translation.target.map(TextTranslation.name) ?? "한·영 자동")
+            }
+        case .conversion:
+            if conversion.stage == .ready {
+                if case .image(let format) = conversion.target {
+                    let size = switch conversion.resize {
+                    case .original: "원본"
+                    case .edge: "긴 변 \(conversion.longEdge) px"
+                    case .percent: "\(conversion.percent)%"
+                    }
+                    let quality = conversion.capped ? "\(conversion.limitKB) KB 이하" : "품질 \(Int(conversion.quality))%"
+                    Text(format == .png ? size : "\(size) · \(quality)")
+                } else {
+                    Text(conversion.combining ? "하나로 합치기" : conversion.target.title)
+                }
+            } else { Text(conversion.folder.lastPathComponent) }
+        default: EmptyView()
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Button {
                 hoverTask?.cancel()
                 controller.pressDisclosure()
             } label: {
-                HStack(spacing: 6) {
-                    Text(title).font(.callout.weight(.medium))
-                    if feature == .network && !controller.expanded {
-                        Text(model.ethernetConnected ? "유선" : model.wifiConnected ? "Wi-Fi" : "연결 안 됨")
-                            .font(.caption)
-                    }
-                    NotchChevron(open: controller.expanded && controller.folding == nil)
+                HStack(spacing: 12) {
+                    Text(title).font(.system(size: 14, weight: .semibold)).fixedSize()
+                    Spacer(minLength: 0)
+                    summary.font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    NotchChevron(open: controller.expanded && controller.folding == nil).foregroundStyle(.secondary)
                 }
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity).frame(height: 32)
+                .frame(maxWidth: .infinity).frame(height: NotchLayout.disclosure)
+                .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.11)).frame(height: 1) }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -55,7 +83,7 @@ struct NotchDisclosure: View {
             if controller.expanded {
                 ScrollView {
                     details
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6).padding(.bottom, 20)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
                             controller.fitDetails($0, for: feature)
                         }
@@ -63,10 +91,10 @@ struct NotchDisclosure: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: controller.detailHeight)
                 .allowsHitTesting(controller.folding == nil)
-                .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
                 .transition(.identity)
             }
         }
+        .padding(.horizontal, compact ? 12 : NotchLayout.inset)
     }
 
     @ViewBuilder private var details: some View {
@@ -80,61 +108,56 @@ struct NotchDisclosure: View {
             } else {
                 Text("볼트에서 충전 보호와 제어 권한을 확인하세요.").foregroundStyle(.secondary)
             }
-        case .turbine: TurbinePresets(model: model)
+        case .turbine: TurbinePresets(model: model, columns: controller.grid.width < 602 ? 3 : 5)
         case .caffeine: CaffeineView(inline: true)
         case .display:
-            VStack(alignment: .leading, spacing: 10) {
-                if model.displays.count > 1 {
-                    ForEach(model.displays) { display in
-                        Button { model.selectDisplay(display.displayID) } label: {
-                            Label(display.name, systemImage: display.displayID == model.displayID ? "checkmark.circle.fill" : "display")
-                        }.buttonStyle(.plain)
-                    }
-                }
+            VStack(spacing: 16) {
                 choices([10, 25, 50, 75, 100], current: Int(model.brightness.rounded())) {
                     model.setDisplayBrightness(displayID: model.displayID, percent: Double($0))
                 }.disabled(model.displayID == 0)
-            }
-        case .network:
-            VStack(alignment: .leading, spacing: 12) {
-                SummaryNetworkCard(model: model, compact: controller.grid.width < 560)
-                Divider()
-                if model.speedTestHistory.isEmpty {
-                    Text("속도 측정을 마치면 여기에 기록이 표시됩니다.").foregroundStyle(.secondary)
-                } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("최근 측정").font(.headline)
-                            Spacer()
-                            Picker("표시할 기록", selection: $historyCount) {
-                                ForEach([5, 10, 30], id: \.self) { Text("\($0)건").tag($0) }
-                            }.pickerStyle(.segmented).labelsHidden().fixedSize()
-                        }
-                        SpeedHistoryChart(samples: Array(model.speedTestHistory.suffix(historyCount)))
+                if model.displays.count > 1 {
+                    Divider()
+                    HStack {
+                        Text("조절할 화면").font(.headline)
+                        Spacer(minLength: 12)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 130))], spacing: 8) {
+                            ForEach(model.displays) { display in
+                                PanelOption(title: display.name, active: display.displayID == model.displayID) {
+                                    model.selectDisplay(display.displayID)
+                                }
+                            }
+                        }.frame(maxWidth: min(CGFloat(model.displays.count) * 178, 550))
                     }
                 }
             }
+        case .network:
+            SummaryNetworkCard(model: model, compact: controller.grid.width < 740)
         case .translation:
-            HStack {
-                Text("자동 설정은 한국어를 영어로, 다른 언어를 한국어로 번역합니다.")
+            HStack(spacing: 12) {
+                Text("한·영 자동은 한국어를 영어로, 다른 언어를 한국어로 번역합니다.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button("앱에서 열기") { controller.open(.translation) }
-                    .disabled(model.translation.request != nil)
+                Spacer(minLength: 0)
+                Button { controller.open(.translation) } label: {
+                    Label("앱에서 열기", systemImage: "arrow.up.right")
+                }.buttonStyle(PanelActionStyle()).fixedSize().disabled(model.translation.request != nil)
             }
         case .conversion:
-            VStack(alignment: .leading, spacing: 10) {
-                if conversion.stage == .ready {
+            VStack(alignment: .leading, spacing: 14) {
+                if conversion.stage == .ready || conversion.stage == .running {
                     ConversionOptions(conversion: conversion, compact: true)
                     Divider()
                 }
-                Text(conversion.folder.path(percentEncoded: false)).font(.callout).lineLimit(2).truncationMode(.middle)
                 HStack {
-                    Button("저장 폴더 선택") { conversion.choose(directory: true) }
-                    Button("파일 선택") { conversion.choose() }
-                    Spacer()
-                    Text("원본 유지").font(.caption).foregroundStyle(.secondary)
-                }
+                    Text("저장 위치").font(.headline)
+                    Label(conversion.folder == .downloadsDirectory ? "다운로드" : conversion.folder.lastPathComponent, systemImage: "folder")
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .help(conversion.folder.path(percentEncoded: false))
+                    Spacer(minLength: 0)
+                    Button { conversion.choose() } label: { Label("파일 선택", systemImage: "plus") }
+                        .fixedSize()
+                    Button { conversion.choose(directory: true) } label: { Label("폴더 변경", systemImage: "folder") }
+                        .fixedSize()
+                }.buttonStyle(PanelActionStyle())
             }.disabled(conversion.isPicking || conversion.stage == .running)
         default: EmptyView()
         }
@@ -146,16 +169,9 @@ struct NotchDisclosure: View {
         let columns = (values.count + rows - 1) / rows
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns), spacing: 8) {
             ForEach(values, id: \.self) { value in
-                Button {
+                PanelOption(title: "\(value)%", active: current == value) {
                     if current != value { apply(value) }
-                } label: {
-                    Text("\(value)%").font(.callout.weight(.semibold))
-                        .frame(maxWidth: .infinity).frame(height: 34)
-                        .background(current == value ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.06),
-                                    in: RoundedRectangle(cornerRadius: 9))
-                        .overlay { if current == value { RoundedRectangle(cornerRadius: 9).stroke(Color.accentColor) } }
-                        .contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityAddTraits(current == value ? .isSelected : [])
+                }
             }
         }
     }

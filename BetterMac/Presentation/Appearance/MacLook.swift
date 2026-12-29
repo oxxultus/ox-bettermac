@@ -8,7 +8,29 @@ enum WindowTone: String, CaseIterable {
 }
 
 extension ColorScheme {
+    // The split-view sidebar can inherit the system's vibrancy and tint even
+    // when BetterMac forces its own light or black appearance.
+    var sidebarInk: Color { self == .dark ? Color(rgb: 0xF3F5F9) : Color(rgb: 0x19202B) }
+    var sidebarSecondary: Color { self == .dark ? Color(rgb: 0xB9C1D1) : Color(rgb: 0x515C6D) }
+    var sidebarSurface: Color { Color(rgb: self == .dark ? 0x1A1C23 : 0xEEF1F5) }
+
     var notchSurface: Color { self == .dark ? Color(rgb: 0x07080B) : Color(rgb: 0xF7F8FA) }
+
+    /// Keep the original swatch on decorative surfaces. Foreground controls
+    /// need contrast even with a near-white custom tint or a near-black tint.
+    func controlTint(rgb: Int) -> Color {
+        let base = [16, 8, 0].map { Double((rgb >> $0) & 255) / 255 }
+        let end = self == .light ? 0.0 : 1.0
+        for step in 0...10 {
+            let c = base.map { $0 + (end - $0) * Double(step) / 10 }
+            let linear = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            let luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+            if self == .light ? luminance <= 0.16 : luminance >= 0.34 {
+                return Color(.sRGB, red: c[0], green: c[1], blue: c[2])
+            }
+        }
+        return sidebarInk
+    }
 
     func notchTint(_ accent: Color) -> Color {
         guard self == .light, let ink = NSColor(accent).blended(withFraction: 0.38, of: .black) else { return accent }
