@@ -176,7 +176,7 @@ extension VPNView {
     }
     .help(hint)
     .accessibilityLabel("VPN").accessibilityValue(status).accessibilityHint(hint)
-    .focusable()
+    // Keep the native button as the only focus target, like the other notch cards.
     .onKeyPress(keys: [.downArrow, .space, .return], phases: .down) { press in
       guard press.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
       if press.key == .downArrow {

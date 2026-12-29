@@ -1,14 +1,25 @@
 import SwiftUI
 
+// Exercise key-window focus in isolation, without making this test app active.
+private final class TileTestWindow: NSWindow {
+  override var isKeyWindow: Bool { true }
+  override var canBecomeKey: Bool { true }
+}
+
 // Only send events to this test window. Never move the pointer or activate another app.
 @MainActor private func checkTilePress(_ model: Model) async throws {
   let online = model.quickProfiles.filter(\.online).map(\.id)
   let recent = model.recentID
   let screen = model.screen
-  let window = NSWindow(contentRect: NSRect(x: -22000, y: -22000, width: 120, height: 110),
-                        styleMask: .borderless, backing: .buffered, defer: false)
-  window.alphaValue = 0.01
-  defer { window.orderOut(nil) }
+  func testWindow() -> TileTestWindow {
+    let window = TileTestWindow(contentRect: NSRect(x: -22000, y: -22000, width: 120, height: 110),
+                                styleMask: .borderless, backing: .buffered, defer: false)
+    window.alphaValue = 0.01
+    return window
+  }
+  let window = testWindow()
+  let reference = testWindow()
+  defer { window.orderOut(nil); reference.orderOut(nil) }
   var actions = [String]()
   func tile(_ selected: Bool) -> some View {
     VPNQuickTile(model: model, selected: selected, showList: { actions.append("open") },
@@ -22,6 +33,9 @@ import SwiftUI
       context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
     window.sendEvent(event)
   }
+  // Compare with a standard button so the test follows the Mac's keyboard navigation setting.
+  reference.contentView = NSHostingView(rootView: Button("VPN") {}.buttonStyle(.plain))
+  reference.orderFrontRegardless()
   let host = NSHostingView(rootView: tile(false))
   window.contentView = host
   window.orderFrontRegardless()
@@ -29,10 +43,13 @@ import SwiftUI
     host.rootView = tile(selected)
     host.layoutSubtreeIfNeeded()
     try await Task.sleep(for: .milliseconds(100))
+    let nativeFocus = reference.firstResponder === reference
+    precondition((window.firstResponder === window) == nativeFocus, "VPN stole initial focus")
     click(.leftMouseDown)
     try await Task.sleep(for: .milliseconds(50))
     click(.leftMouseUp)
     try await Task.sleep(for: .milliseconds(100))
+    precondition((window.firstResponder === window) == nativeFocus, "VPN added a mouse focus ring")
     precondition(actions == (selected ? ["open", "close"] : ["open"]), "Only toggle the VPN list")
     precondition(model.quickProfiles.filter(\.online).map(\.id) == online)
     precondition(model.recentID == recent && model.screen == screen)

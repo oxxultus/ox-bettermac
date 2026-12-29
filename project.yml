@@ -76,8 +76,8 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 0.8.6
-        CURRENT_PROJECT_VERSION: 44
+        MARKETING_VERSION: 0.8.7
+        CURRENT_PROJECT_VERSION: 45
   VPNKit:
     type: framework
     platform: macOS
@@ -90,8 +90,8 @@ targets:
         SKIP_INSTALL: YES
         SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
         OTHER_LDFLAGS: '$(inherited) "$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a" -framework Security -framework SystemConfiguration'
-        MARKETING_VERSION: 0.8.6
-        CURRENT_PROJECT_VERSION: 44
+        MARKETING_VERSION: 0.8.7
+        CURRENT_PROJECT_VERSION: 45
     preBuildScripts:
       - name: Build VPN runtime
         basedOnDependencyAnalysis: false
@@ -107,8 +107,8 @@ targets:
         INFOPLIST_FILE: VPN/ProfileAgent.plist
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
-        MARKETING_VERSION: 0.8.6
-        CURRENT_PROJECT_VERSION: 44
+        MARKETING_VERSION: 0.8.7
+        CURRENT_PROJECT_VERSION: 45
   VPNTunnel:
     type: system-extension
     platform: macOS
@@ -128,8 +128,8 @@ targets:
         SKIP_INSTALL: YES
         SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
         OTHER_LDFLAGS: '$(inherited) "$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a" -framework Security -framework SystemConfiguration'
-        MARKETING_VERSION: 0.8.6
-        CURRENT_PROJECT_VERSION: 44
+        MARKETING_VERSION: 0.8.7
+        CURRENT_PROJECT_VERSION: 45
   BetterMac:
     type: application
     platform: macOS
@@ -180,8 +180,8 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES
         CODE_SIGN_ENTITLEMENTS: BetterMac/BetterMac.entitlements
-        MARKETING_VERSION: 0.8.6
-        CURRENT_PROJECT_VERSION: 44
+        MARKETING_VERSION: 0.8.7
+        CURRENT_PROJECT_VERSION: 45
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: BetterMac/Info.plist
         SWIFT_INCLUDE_PATHS: '"$(SRCROOT)/VPN/Shared"'
