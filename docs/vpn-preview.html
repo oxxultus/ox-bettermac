@@ -20,14 +20,14 @@
 @media(max-width:370px){nav button{font-size:11px}.card::after{right:7px}}
 </style>
 <main>
-<header><strong>BetterMac <span class=accent>VPN</span></strong><small>0.8.3</small></header>
+<header><strong>BetterMac <span class=accent>VPN</span></strong><small>0.8.6</small></header>
 <nav><button aria-pressed=true>직접 조작</button><button>초기 노치</button><button>초기 앱</button><button>기능별</button><button>구현 화면</button></nav>
 <div id=demo>
 <div id=info><button class=hot id=mode>1단 보기</button><button class=hot id=replay>열고 닫기 ↻</button><button id=reset>초기화</button></div>
 <div class=scene>
 <div class=desk id=desk><div class=face><span id=count></span><button aria-label="노치 열기와 닫기" id=eyes class=eyes><i></i><i></i></button><div class=action id=actions></div></div>
 <div class=body>
-<div class=tools id=tools><div class=card id=vcard><button class=primary id=primary></button></div></div>
+<div class=tools id=tools><div class=card id=vcard><button class=primary id=primary aria-controls=drawer></button></div></div>
 <div id=drawer hidden><section>
 <div class=row><b>VPN 프로필</b><button class=plus id=add>＋ 프로필 추가</button><button id=settings>⚙ 설정</button></div>
 <form hidden id=addform><input placeholder="예시 프로필 이름" maxlength=20 required><div class=row><small>체험용 L2TP/IPsec</small><button class=plus>추가하기</button></div></form>
@@ -38,9 +38,9 @@
 <p id=hint aria-live=polite></p></div>
 <p class=foot>조작용 시안입니다. 실제 VPN과 네트워크 설정은 바뀌지 않습니다.</p></div>
 <div id=native hidden>
-<p class=foot>0.8.3 앱 화면 · 예시 연결을 사용했습니다.</p>
+<p class=foot>앱 화면 · 예시 연결을 사용했습니다.</p>
 <div class=scene><img loading="lazy" src="assets/notch-glance.png" alt="1단 · 충전, 터빈, VPN 2개, 잠자기 방지 켜짐" style="display:block;width:min(300px,98%);margin:0 auto"><p>1단에 2초간 머물거나 눈을 클릭하면 2단이 열립니다. 방패 옆 숫자는 현재 연결된 VPN 수입니다.</p></div>
-<p>2단 · VPN 카드 아래에 머무르면 프로필과 설정이 펼쳐집니다. 연결된 프로필의 공통 대역도 확인할 수 있습니다.</p>
+<p>2단 · VPN 카드를 누르거나 카드 아래쪽을 가리키면 프로필과 설정이 펼쳐집니다. 연결된 프로필의 공통 대역도 확인할 수 있습니다.</p>
 <div class=paper><img loading="lazy" src="assets/notch-vpn.png" alt="2단 · 겹친 대역과 VPN 프로필"></div>
 <p>전송량과 속도 측정 · 프로필 아래에서 펼쳐 사용합니다.</p>
 <div class=paper><img loading="lazy" src="assets/notch-traffic.png" alt="전송량, 속도 측정과 최근 측정 그래프"></div>
@@ -55,31 +55,32 @@ const sheets=['iVBORw0KGgoAAAANSUhEUgAAA7AAAATwCAYAAADNQqwgAAAABHNCSVQICAgIfAhki
 const icon=(k,c)=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
 let profiles,recent,mini,cycle,busy=false
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
-function reset(){clearTimeout(expand);clearTimeout(hover);profiles=[['개발 환경','WireGuard',true],['연구실','L2TP/IPsec',true],['Tailscale','메시 VPN',false],['홈 서버','WireGuard',false]];recent=0;mini=false;e.classList.remove('mini');drawer.hidden=false;feedback.hidden=true;$('addform').hidden=$('meters').hidden=true;tip.textContent='터빈 다음의 VPN을 누르면 최근 연결만 전환합니다. 카드 하단에 마우스를 두거나 아래 손잡이를 터치하면 프로필과 설정이 열립니다.';paint()}
+const profileHint='VPN 카드를 눌러 프로필 목록을 열고 닫으세요. 연결은 각 프로필의 스위치로 바꿀 수 있습니다.'
+function reset(){clearTimeout(expand);clearTimeout(hover);atEdge=false;profiles=[['개발 환경','WireGuard',true],['연구실','L2TP/IPsec',true],['Tailscale','메시 VPN',false],['홈 서버','WireGuard',false]];recent=0;mini=false;e.classList.remove('mini');drawer.hidden=true;feedback.hidden=true;$('addform').hidden=$('meters').hidden=true;tip.textContent=profileHint;paint()}
 function paint(){
- const t=profiles[recent],n=profiles.filter(p=>p[2]).length,over=profiles[0][2]&&profiles[1][2],fg=n?'#6de6b8':'#b8c4d6'
+ const n=profiles.filter(p=>p[2]).length,over=profiles[0][2]&&profiles[1][2],fg=n?'#6de6b8':'#b8c4d6'
  $('count').innerHTML=n?'<span class=accent style="display:flex;align-items:center;gap:4px">'+icon(14,fg)+'VPN '+n+(mini?'':'개 연결')+'</span>':'▰　65%'
  $('actions').innerHTML=mini?(n?'':'3,303 rpm'):(over?'<button class=warn id=warn>△ 겹침 1건</button>':'')+'<button aria-label="접기" class=close id=close>×</button>'
- if($('warn'))$('warn').onclick=()=>{drawer.hidden=false;feedback.hidden=true;paint()}
+ if($('warn'))$('warn').onclick=()=>showProfiles()
  if($('close'))$('close').onclick=()=>flip(true)
  $('mode').textContent=mini?'2단 펼치기':'1단 보기'
  if(mini){$('actions').innerHTML=(n?icon(14,fg)+n:'')+icon(2,'#B5ABFF');$('count').innerHTML=icon(0,'#ffbb56')+icon(1,'#52ded7')}
  v.classList.toggle('live',!!n)
  btn.innerHTML='<span class=name>'+icon(14,fg)+'</span><b>VPN</b><div class=target></div>'
- btn.querySelector('.target').textContent=n?n+'개 연결':'꺼짐';btn.setAttribute('aria-label',t[0]+(t[2]?' 해제':' 연결'))
+ btn.querySelector('.target').textContent=n?n+'개 연결':'꺼짐';btn.setAttribute('aria-label','VPN '+(n?n+'개 연결':'꺼짐')+' · 프로필 '+(drawer.hidden?'펼치기':'접기'));btn.setAttribute('aria-expanded',!drawer.hidden)
  v.classList.toggle('selected',!drawer.hidden);$('open').setAttribute('aria-expanded',!drawer.hidden)
  const list=$('profiles');list.innerHTML=over?'<div class="warn pair">대역 겹침　개발 환경 · 연구실<br>10.24.8.0/24</div>':''
  profiles.forEach(([name,kind,active],i)=>{
  let blocked=!active&&kind==='WireGuard'&&profiles.some(p=>p[1]===kind&&p[2])
  let r=document.createElement('div');r.className='row line'
- r.innerHTML=icon([14,12,4,14][i]??12,active?'#68e9bd':'#a6b0bf')+'<div class=profile><b></b><small>'+kind+(i===recent?' · 최근 연결':'')+'</small></div><button class=sw role=switch aria-checked="'+active+'" '+(blocked?'disabled':'')+'>'+(blocked?'사용 중':active?'연결됨':'꺼짐')+'<i></i></button>'
+ r.innerHTML=icon([14,12,4,14][i]??12,active?'#68e9bd':'#a6b0bf')+'<div class=profile><b></b><small>'+kind+(i===recent?' · 최근 사용':'')+'</small></div><button class=sw role=switch aria-checked="'+active+'" '+(blocked?'disabled':'')+'>'+(blocked?'사용 중':active?'연결됨':'꺼짐')+'<i></i></button>'
  r.querySelector('b').textContent=name;r.querySelector('button').onclick=()=>toggle(i);r.querySelector('button').setAttribute('aria-label',name);list.appendChild(r)})
 }
 function toggle(i){let p=profiles[i];if(!p[2]&&p[1]==='WireGuard'&&profiles.some(t=>t[1]===p[1]&&t[2])){drawer.hidden=false;tip.textContent='사용 중인 WireGuard를 먼저 해제하세요.';paint();return}
 p[2]=!p[2];if(p[2])recent=i;tip.textContent=p[0]+(p[2]?'에 연결했습니다.':' 연결을 해제했습니다.')+' 다른 연결은 그대로 유지됩니다.';paint()}
-btn.onclick=()=>{clearTimeout(hover);toggle(recent)}
+btn.onclick=()=>showProfiles(drawer.hidden)
 let expand,hover,atEdge=false
-function showProfiles(){clearTimeout(hover);drawer.hidden=false;feedback.hidden=true;paint()}
+function showProfiles(open=true){clearTimeout(hover);drawer.hidden=!open;feedback.hidden=true;tip.textContent=profileHint;paint()}
 btn.onkeydown=ev=>{if(ev.key==='ArrowDown'){ev.preventDefault();showProfiles()}}
 btn.onpointermove=ev=>{
  const lower=ev.pointerType==='mouse'&&ev.clientY>=btn.getBoundingClientRect().bottom-22
@@ -92,7 +93,7 @@ $('settings').onclick=()=>{feedback.hidden=!feedback.hidden;feedback.textContent
 function waitForCursor(){clearTimeout(expand);if(mini&&e.matches(':hover'))expand=setTimeout(()=>{if(mini&&e.matches(':hover'))flip(false)},2000)}
 e.onmouseenter=waitForCursor;e.onmouseleave=()=>clearTimeout(expand)
 
-$('open').onclick=()=>{drawer.hidden=!drawer.hidden;feedback.hidden=true;paint()}
+$('open').onclick=btn.onclick
 $('add').onclick=()=>{$('addform').hidden=!$('addform').hidden;if(!$('addform').hidden)$('addform').querySelector('input').focus()}
 $('addform').onsubmit=ev=>{ev.preventDefault();let f=ev.target.querySelector('input');if(!f.value.trim())return;profiles.push([f.value.trim(),'L2TP/IPsec',false]);f.value='';ev.target.hidden=true;paint()}
 $('speed').onclick=()=>{$('meters').hidden=!$('meters').hidden}
@@ -100,7 +101,7 @@ $('measure').onclick=()=>{$('details').firstChild.textContent='↓ 603.7　↑ 3
 async function flip(close,slow=false){if(busy||close===mini)return;busy=true;mini=false;e.classList.remove('mini');paint()
 const h=e.offsetHeight,k=Math.max(0,(1-Math.min(280,e.offsetWidth)/e.offsetWidth)*50),a=['inset(0 '+k+'% '+(h-69)+'px round 0 0 18px 18px)','inset(0 0 '+(h-72)+'px round 0 0 9px 9px)','inset(0 0 0 round 0 0 20px 20px)']
 if(!reduce)await e.animate({clipPath:close?a.reverse():a},{duration:slow?720:close?205:265,easing:'ease-in-out'}).finished
-mini=close;e.classList.toggle('mini',mini);paint();busy=false;if(mini){tip.textContent='작동 중인 기능만 표시합니다. 2초 머무르거나 눈을 누르면 펼쳐집니다.';waitForCursor()}else tip.textContent='VPN을 눌러 최근 연결을 전환하세요. 하단에 머무르면 프로필이 열립니다.'}
+mini=close;e.classList.toggle('mini',mini);paint();busy=false;if(mini){tip.textContent='작동 중인 기능만 표시합니다. 2초 머무르거나 눈을 누르면 펼쳐집니다.';waitForCursor()}else tip.textContent=profileHint}
 $('mode').onclick=$('eyes').onclick=()=>flip(!mini)
 $('replay').onclick=async()=>{if(busy)return;await flip(true,true);await new Promise(ok=>setTimeout(ok,280));await flip(false,true)}
 $('reset').onclick=reset
