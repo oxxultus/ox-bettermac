@@ -31,7 +31,7 @@ struct NotchTile: View {
         case .conversion:
             let value = switch conversion.stage {
             case .empty: "파일 선택"
-            case .ready: "\(conversion.files.count)개 준비됨"
+            case .ready: conversion.files.count == 1 ? (conversion.files.first?.lastPathComponent ?? "준비됨") : "\(conversion.files.count)개 준비됨"
             case .running: "변환 중"
             case .finished: "결과 보기"
             }

@@ -10,15 +10,31 @@ pub fn render(input: &Path) -> Result<Vec<u8>> {
     let mut archive = ZipArchive::new(File::open(input)?)?;
     check_archive(&mut archive)?;
     let mut edits = Vec::new();
+    let mut cache = crate::chart_cache::ChartCache::default();
+    if input
+        .extension()
+        .is_some_and(|s| s.eq_ignore_ascii_case("xlsx"))
+    {
+        cache.formulas = crate::formulas::Formulas::new(&mut archive).unwrap_or_default();
+    }
     for i in 0..archive.len() {
         let mut part = archive.by_index(i)?;
         let name = part.name()?.into_owned();
-        if !name.contains("/charts/chart") || !name.ends_with(".xml") || part.size() > 8_000_000 {
+        let worksheet = name.starts_with("xl/worksheets/sheet");
+        if (!worksheet && !name.contains("/charts/chart"))
+            || !name.ends_with(".xml")
+            || part.size() > 8_000_000
+        {
             continue;
         }
         let mut xml = String::new();
         (&mut part).take(8_000_001).read_to_string(&mut xml)?;
-        if let Some(changed) = bar_labels(&xml) {
+        let changed = if worksheet {
+            cache.formulas.fill(input, &name, &xml)
+        } else {
+            chart_labels(&xml, input, &mut cache)
+        };
+        if let Some(changed) = changed {
             edits.push((i, changed));
         }
     }
@@ -50,12 +66,29 @@ fn child<'a>(node: Node<'a, 'a>, name: &str) -> Option<Node<'a, 'a>> {
 
 // office2pdf 0.12 reads series labels but ignores inherited chart labels.
 // Its white fallback is invisible outside columns on the default white canvas.
-fn bar_labels(xml: &str) -> Option<String> {
+fn chart_labels(
+    xml: &str,
+    path: &Path,
+    cache: &mut crate::chart_cache::ChartCache,
+) -> Option<String> {
     let tree = Document::parse(xml).ok()?;
     let root = tree.root_element();
     let mut inserts = Vec::new();
+    if path
+        .extension()
+        .is_some_and(|s| s.eq_ignore_ascii_case("xlsx"))
+    {
+        for formula in root.descendants().filter(|n| n.has_tag_name("f")) {
+            if let Some(values) = cache.resolve(path, formula) {
+                inserts.push((formula.range().end, values));
+            }
+        }
+    }
     let mut outside = false;
-    for chart in root.descendants().filter(|n| n.has_tag_name("barChart")) {
+    for chart in root
+        .descendants()
+        .filter(|n| n.has_tag_name("barChart") || n.has_tag_name("lineChart"))
+    {
         let defaults = child(chart, "dLbls");
         for series in chart.children().filter(|n| n.has_tag_name("ser")) {
             let explicit = child(series, "dLbls");
@@ -74,7 +107,8 @@ fn bar_labels(xml: &str) -> Option<String> {
             }
             let stacked = child(chart, "grouping")
                 .is_some_and(|n| matches!(n.attribute("val"), Some("stacked" | "percentStacked")));
-            outside |= !stacked
+            outside |= chart.has_tag_name("barChart")
+                && !stacked
                 && child(labels, "dLblPos").is_none_or(|p| p.attribute("val") == Some("outEnd"));
         }
     }
@@ -98,7 +132,8 @@ fn bar_labels(xml: &str) -> Option<String> {
     (!inserts.is_empty()).then(|| apply_inserts(xml.to_owned(), inserts))
 }
 
-fn apply_inserts(mut xml: String, inserts: Vec<(usize, String)>) -> String {
+fn apply_inserts(mut xml: String, mut inserts: Vec<(usize, String)>) -> String {
+    inserts.sort_by_key(|(at, _)| *at);
     for (at, text) in inserts.into_iter().rev() {
         xml.insert_str(at, &text);
     }

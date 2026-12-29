@@ -44,9 +44,10 @@ final class FileConversion: ObservableObject {
     @Published var limitKB = "500"
     @Published var prefix = "파일"
     @Published var firstNumber = "1"
-    @Published var engine = OfficeEngine.automatic
-    @Published private(set) var retryable: [URL] = []
-    @Published private(set) var usedEmbedded = false
+    @Published var allowLegacyOffice = false
+    @Published var pdfName = ""
+    @Published private(set) var problems: [URL: String] = [:]
+    @Published private(set) var saved: [URL: URL] = [:]
     @Published var paper = PaperSize.a4
     @Published var merge = false
     @Published var pages = ""
@@ -55,8 +56,16 @@ final class FileConversion: ObservableObject {
     private var operation: Task<Void, Never>?
     private var batch = UUID()
 
+    init(folder: URL = .downloadsDirectory) { self.folder = folder }
+
     var files: [URL] { selection.files }
-    var combining: Bool { target == .pdf && files.count > 1 && (merge || selection.requiresMerge) }
+    var combining: Bool { target == .pdf && files.count > 1 && merge }
+    var extracting: Bool { target == .pdf && selection.kinds == [.pdf] && !combining }
+    var canNamePDF: Bool { target == .pdf && (files.count == 1 || combining) }
+    var defaultPDFName: String {
+        let first = files.first?.deletingPathExtension().lastPathComponent ?? ""
+        return first + (combining ? " 외 \(files.count - 1)개" : (extracting ? " 추출" : ""))
+    }
     var photoTarget: ConversionTarget {
         if case .image = target { return target }
         return .image(.jpeg)
@@ -64,7 +73,7 @@ final class FileConversion: ObservableObject {
     var capped: Bool { useLimit && (target == .image(.jpeg) || target == .image(.webP)) }
     var command: String {
         switch target {
-        case .pdf: return selection.extracting ? "페이지 추출" : (combining ? "PDF로 합치기" : "PDF로 저장")
+        case .pdf: return extracting ? "페이지 추출" : (combining ? "PDF로 합치기" : "PDF로 저장")
         case .image: return "사진 변환"
         case .ocr: return "문자 추출"
         case .rename: return "사본 저장"
@@ -74,7 +83,7 @@ final class FileConversion: ObservableObject {
     }
 
     func previewName(_ index: Int) -> String? {
-        guard target == .rename, let start = Int(firstNumber), (0...999999).contains(start) else { return nil }
+        guard files.indices.contains(index), target == .rename, let start = Int(firstNumber), (0...999999).contains(start) else { return nil }
         return try? FileTools.numberedName(files[index], prefix: prefix, number: start + index)
     }
 
@@ -111,13 +120,21 @@ final class FileConversion: ObservableObject {
             let names = files.map { $0.lastPathComponent.precomposedStringWithCanonicalMapping.lowercased() }
             if Set(names).count < files.count { return "ZIP에 넣을 파일 이름이 겹칩니다." }
             if (inputBytes ?? 0) > 2_000_000_000 { return "한 번에 최대 2GB까지 압축할 수 있습니다." }
-        } else if target == .pdf, let missing = selection.legacyApps.first(where: { !$0.installed }) {
-            return "구형 파일은 Microsoft \(missing.rawValue)이 필요합니다. 최신 형식으로 저장한 뒤 다시 넣어도 됩니다."
-        } else if target == .pdf && selection.extracting {
-            guard let pageCount else { return "페이지 확인 중" }
-            if pageCount == 0 { return ConversionError.pdf.localizedDescription }
-            if pages.isEmpty { return "추출할 페이지를 입력하세요. 예: 1-3, 5" }
-            if (try? PDFExporter.pageRanges(pages, count: pageCount)) == nil { return ConversionError.range.localizedDescription }
+        } else if target == .pdf {
+            if canNamePDF {
+                do { _ = try PDFExporter.baseName(pdfName) } catch { return error.localizedDescription }
+            }
+            if !allowLegacyOffice && !selection.legacyApps.isEmpty && (combining || files.allSatisfy(NativeDocument.isLegacy)) {
+                return "구형 문서를 최신 형식으로 저장하거나 Microsoft 앱 사용을 선택하세요."
+            }
+            if extracting {
+                if files.count == 1 && pageCount == nil { return "페이지 확인 중" }
+                if pageCount == 0 { return ConversionError.pdf.localizedDescription }
+                if pages.isEmpty { return "추출할 페이지를 입력하세요. 예: 1-3, 5" }
+                if (try? PDFExporter.pageRanges(pages, count: pageCount ?? 1_000_000)) == nil {
+                    return ConversionError.range.localizedDescription
+                }
+            }
         } else if case .image = target {
             if capped && !(1...100000).contains(Int(limitKB) ?? 0) { return "목표 용량은 1~100,000KB로 입력하세요." }
             if resize == .edge && !(1...16383).contains(Int(longEdge) ?? 0) { return "긴 변은 1~16,383px로 입력하세요." }
@@ -138,25 +155,63 @@ final class FileConversion: ObservableObject {
         panel.begin { [weak self] response in
             guard let self else { return }
             defer { self.isPicking = false }
-            guard self.enabled, response == .OK, let url = panel.url else { return }
-            if directory { self.folder = url }
-            else { self.load(panel.urls) }
+            guard self.enabled, response == .OK else { return }
+            if directory {
+                if let url = panel.urls.first { self.folder = url }
+            } else { self.add(panel.urls) }
         }
     }
 
+    func add(_ urls: [URL]) {
+        guard enabled, stage != .running, !urls.isEmpty else { return }
+        let existing = stage == .ready ? files : []
+        var seen = Set(existing.map(\.standardizedFileURL))
+        let additions = urls.filter { seen.insert($0.standardizedFileURL).inserted }
+        guard !additions.isEmpty else { message = "이미 목록에 있는 파일입니다."; return }
+        update(existing + additions, preserve: !existing.isEmpty)
+        if additions.contains(where: NativeDocument.isLegacy) { allowLegacyOffice = false }
+    }
+
     func load(_ urls: [URL]) {
+        update(urls, preserve: false)
+    }
+
+    private func update(_ urls: [URL], preserve: Bool) {
         guard enabled, stage != .running else { return }
-        reset()
-        do { selection = try FileSelection(urls) }
+        let input: FileSelection
+        do { input = try FileSelection(urls) }
         catch { message = error.localizedDescription; return }
-        if selection.kinds == [.archive] { target = .unzip }
-        else if !selection.supportsPDF { target = .zip }
-        else if selection.onlyPhotos && files.count == 1 {
-            if urls.allSatisfy({ $0.pathExtension.lowercased() == "png" }) { target = .image(.png) }
-            else if urls.allSatisfy({ $0.pathExtension.lowercased() == "webp" }) { target = .image(.webP) }
-            else { target = .image(.jpeg) }
+        let previous = target, previousCount = files.count, combined = merge
+        if !preserve { reset() }
+        else {
+            batch = UUID()
+            pixels = nil
+            inputBytes = nil
+            pageCount = nil
+            message = nil
+        }
+        selection = input
+        if input.kinds == [.archive] { target = .unzip }
+        else if !input.supportsPDF { target = .zip }
+        else if input.onlyPhotos && files.count == 1 {
+            switch files.first?.pathExtension.lowercased() {
+            case "png": target = .image(.png)
+            case "webp": target = .image(.webP)
+            default: target = .image(.jpeg)
+            }
         } else { target = .pdf }
-        merge = selection.onlyPhotos || selection.requiresMerge || selection.kinds.count > 1
+        merge = input.onlyPhotos || input.kinds.contains(.pdf) || input.kinds.count > 1
+        if preserve {
+            switch previous {
+            case .rename, .zip: target = previous
+            case .ocr where input.supportsOCR: target = previous
+            case .image where input.onlyPhotos && previousCount > 1: target = previous
+            case .pdf where input.supportsPDF:
+                target = previous
+                if previousCount > 1 { merge = combined }
+            default: break
+            }
+        }
         stage = .ready
         readInfo(urls, extracting: selection.extracting)
     }
@@ -171,13 +226,7 @@ final class FileConversion: ObservableObject {
         var remaining = files
         remaining.remove(at: index)
         guard !remaining.isEmpty else { cancel(); return }
-        let wasPhotos = selection.onlyPhotos, previous = target, combined = merge
-        let previousEngine = engine, previousLimit = useLimit
-        load(remaining)
-        engine = previousEngine
-        useLimit = previousLimit
-        if wasPhotos || [.zip, .rename, .ocr].contains(previous) { target = previous }
-        if wasPhotos || !selection.onlyPhotos { merge = combined }
+        update(remaining, preserve: true)
     }
 
     private func readInfo(_ urls: [URL], extracting: Bool = false, output: Bool = false) {
@@ -209,13 +258,11 @@ final class FileConversion: ObservableObject {
         guard enabled, stage == .ready, !files.isEmpty, !isPicking, validation == nil else { return }
         stage = .running
         message = nil
-        usedEmbedded = target == .pdf && files.contains { file in
-            guard let app = NativeDocument(file) else { return false }
-            return app.useEmbedded(file, engine: engine, installed: app.installed)
-        }
+        let backend: OfficeEngine = allowLegacyOffice ? .allowLegacyOffice : .embedded
+        let outputName = canNamePDF ? pdfName : ""
         let groups = combining || target == .zip ? [files] : files.map { [$0] }
-        let directory = folder, output = target, sheet = paper, token = batch, backend = engine
-        let ranges = selection.extracting ? pages : nil
+        let directory = folder, output = target, sheet = paper, token = batch
+        let ranges = extracting ? pages : nil
         let edge = resize == .edge ? Int(longEdge) : nil
         let scale = resize == .percent ? Int(percent) ?? 100 : 100
         let compression = Int(quality), limit = capped ? Int(limitKB) : nil
@@ -227,35 +274,42 @@ final class FileConversion: ObservableObject {
                 guard !Task.isCancelled, let first = group.first else { break }
                 current = first.lastPathComponent
                 let worker = Task.detached(priority: .userInitiated) { [self] in
-                    try autoreleasepool {
-                        switch output {
-                        case .image(let format):
-                            return try PhotoEncoder.convert(first, to: format, in: directory, maxEdge: edge,
-                                                            percent: scale, quality: compression, limitKB: limit)
-                        case .ocr: return try TextRecognition.extract(first, in: directory)
-                        case .rename: return try FileTools.copy(first, in: directory, prefix: stem, number: startNumber + offset)
-                        case .zip, .unzip: return try FileTools.archive(group, unpack: output == .unzip, in: directory)
-                        case .pdf:
-                            return try PDFExporter.export(group, in: directory, paper: sheet, pages: ranges, engine: backend) { index in
-                                guard group.count > 1 else { return }
-                                Task { @MainActor [weak self] in
-                                    guard let self, self.batch == token, self.stage == .running else { return }
-                                    self.current = group[index].lastPathComponent
-                                    self.processed = index
+                    var source = first
+                    do {
+                        return try autoreleasepool {
+                            switch output {
+                            case .image(let format):
+                                return try PhotoEncoder.convert(first, to: format, in: directory, maxEdge: edge,
+                                                                percent: scale, quality: compression, limitKB: limit)
+                            case .ocr: return try TextRecognition.extract(first, in: directory)
+                            case .rename: return try FileTools.copy(first, in: directory, prefix: stem, number: startNumber + offset)
+                            case .zip, .unzip: return try FileTools.archive(group, unpack: output == .unzip, in: directory)
+                            case .pdf:
+                                return try PDFExporter.export(group, in: directory, paper: sheet, pages: ranges,
+                                                              engine: backend, outputName: outputName) { index in
+                                    source = group[index]
+                                    guard group.count > 1 else { return }
+                                    Task { @MainActor [weak self] in
+                                        guard let self, self.batch == token, self.stage == .running else { return }
+                                        self.current = group[index].lastPathComponent
+                                        self.processed = index
+                                    }
                                 }
                             }
                         }
-                    }
+                    } catch is CancellationError { throw CancellationError() }
+                    catch { throw JobError(source: source, reason: error.localizedDescription) }
                 }
                 let result = await withTaskCancellationHandler { await worker.result } onCancel: { worker.cancel() }
                 switch result {
-                case .success(let saved): results.append(saved)
+                case .success(let url):
+                    results.append(url)
+                    if group.count == 1 { saved[first] = url }
                 case .failure(let error):
-                    if !(error is CancellationError) {
-                        if case ConversionError.nativeExport = error { retryable.append(contentsOf: group) }
+                    if let failure = error as? JobError {
+                        problems[failure.source] = failure.reason
                         failures += 1
-                        let name = group.count == 1 ? first.lastPathComponent : command
-                        if reason == nil { reason = "\(name) · \(error.localizedDescription)" }
+                        if reason == nil { reason = "\(failure.source.lastPathComponent) · \(failure.reason)" }
                     }
                 }
                 processed = group.count > 1 ? group.count : processed + 1
@@ -270,14 +324,21 @@ final class FileConversion: ObservableObject {
         }
     }
 
-    func retryEmbedded() {
-        guard stage == .finished, !retryable.isEmpty, !isPicking, enabled else { return }
-        let combined = combining
-        load(retryable)
+    private struct JobError: Error {
+        let source: URL
+        let reason: String
+    }
+
+    func editUnfinished() {
+        guard stage == .finished, !isPicking, enabled, !problems.isEmpty else { return }
+        let pending = files.filter { saved[$0] == nil }
+        let previous = target, combined = combining, name = pdfName, range = pages, limited = useLimit
+        load(pending)
+        target = previous
         merge = combined
-        target = .pdf
-        engine = .embedded
-        start()
+        pdfName = name
+        pages = range
+        useLimit = limited
     }
 
     func cancel() {
@@ -300,9 +361,10 @@ final class FileConversion: ObservableObject {
         pageCount = nil
         pages = ""
         useLimit = false
-        engine = .automatic
-        retryable = []
-        usedEmbedded = false
+        allowLegacyOffice = false
+        pdfName = ""
+        problems = [:]
+        saved = [:]
         message = nil
         current = ""
         processed = 0

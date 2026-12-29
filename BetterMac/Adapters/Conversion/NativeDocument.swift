@@ -1,7 +1,7 @@
 import AppKit
 
-enum OfficeEngine: String, CaseIterable {
-    case automatic = "자동", embedded = "내장 엔진"
+enum OfficeEngine {
+    case embedded, allowLegacyOffice
 }
 
 enum NativeDocument: String, CaseIterable {
@@ -18,14 +18,10 @@ enum NativeDocument: String, CaseIterable {
     }
 
     private var bundleID: String { "com.microsoft." + (self == .powerpoint ? "Powerpoint" : rawValue) }
-    var installed: Bool { self == .hangul || NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
+    private var installed: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil }
 
     static func isLegacy(_ source: URL) -> Bool {
         ["xls", "ppt", "doc"].contains(source.pathExtension.lowercased())
-    }
-
-    func useEmbedded(_ source: URL, engine: OfficeEngine, installed: Bool) -> Bool {
-        self == .hangul || (!Self.isLegacy(source) && (engine == .embedded || !installed))
     }
 
     func export(_ source: URL, in scratch: URL, engine: OfficeEngine) throws -> URL {
@@ -33,31 +29,24 @@ enum NativeDocument: String, CaseIterable {
         guard attrs.isRegularFile == true, attrs.isSymbolicLink != true else { throw ConversionError.unavailable }
         let id = UUID().uuidString
         let pdf = scratch.appendingPathComponent(id + ".pdf")
-        let available = installed
-        if useEmbedded(source, engine: engine, installed: available) {
+        if !Self.isLegacy(source) {
             try FileTools.run(FileTools.executable, [self == .hangul ? "hwp" : "office", pdf.path, source.path],
                               failure: "\(rawValue) 문서를 렌더링하지 못했습니다. 문서 잠금, 지원 요소와 크기(최대 128MB)를 확인하세요.")
         } else {
-            guard available else { throw ConversionError.tool("구형 문서를 열려면 Microsoft \(rawValue)이 필요합니다.") }
+            guard engine == .allowLegacyOffice else {
+                throw ConversionError.tool("구형 문서입니다. 최신 형식으로 저장하거나 Microsoft 앱 사용을 선택하세요.")
+            }
+            guard installed else { throw ConversionError.tool("구형 문서를 열려면 Microsoft \(rawValue)이 필요합니다.") }
             let copy = scratch.appendingPathComponent(id).appendingPathExtension(source.pathExtension)
             try FileManager.default.copyItem(at: source, to: copy)
             defer { try? FileManager.default.removeItem(at: copy) }
-            do {
-                try FileTools.run(URL(fileURLWithPath: "/usr/bin/osascript"),
-                                  ["-e", script, copy.resolvingSymlinksInPath().path,
-                                   pdf.resolvingSymlinksInPath().path, copy.lastPathComponent],
-                                  failure: "\(rawValue) 내보내기 실패. 자동화 권한, 잠금과 인쇄 설정을 확인하세요.",
-                                  interruptible: false)
-            } catch is CancellationError { throw CancellationError() }
-            catch {
-                if Self.isLegacy(source) { throw error }
-                throw ConversionError.nativeExport(error.localizedDescription)
-            }
+            try FileTools.run(URL(fileURLWithPath: "/usr/bin/osascript"),
+                              ["-e", script, copy.resolvingSymlinksInPath().path,
+                               pdf.resolvingSymlinksInPath().path, copy.lastPathComponent],
+                              failure: "\(rawValue) 내보내기 실패. 자동화 권한, 잠금과 인쇄 설정을 확인하세요.",
+                              interruptible: false)
         }
         guard let document = CGPDFDocument(pdf as CFURL), document.numberOfPages > 0, document.isUnlocked else {
-            if self != .hangul, engine == .automatic, available, !Self.isLegacy(source) {
-                throw ConversionError.nativeExport("\(rawValue)에서 유효한 PDF를 만들지 못했습니다.")
-            }
             throw ConversionError.tool("PDF 페이지를 읽을 수 없습니다.")
         }
         return pdf

@@ -110,8 +110,8 @@ struct OverviewView: View {
             let link = model.ethernetConnected ? model.ethernetName : (model.wifiRate > 0 ? model.networkName : "실시간 트래픽")
             guard let down = model.liveDownloadMbps, let up = model.liveUploadMbps else { return (link, "수집 중") }
             return (link, String(format: "↓ %.1f   ↑ %.1f Mbps", down, up))
-        case .conversion: return ("사진 크기와 품질 조절", "문서 PDF 변환 · 병합")
-        case .translation: return ("이 Mac에서 텍스트 번역", "붙여넣고 번역")
+        case .conversion: return ("사진 크기와 품질 조절", "PDF 일괄 변환 · 병합")
+        case .translation: return ("이 Mac에서 텍스트 번역", "언어팩 설치 후 사용")
         case .battery, .overview, .appearance, .appSettings:
             return ("", "")
         }

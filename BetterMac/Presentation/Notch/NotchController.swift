@@ -337,7 +337,8 @@ final class NotchController: ObservableObject {
         guard model.conversion.enabled, !model.conversion.isPicking, model.conversion.stage != .running,
               !urls.isEmpty, urls.count <= 500 else { return [] }
         if mode != .drop { beforeDrop = mode }
-        dragLabel = "\(urls.count)개 · \(FileSelection.hint(for: urls))"
+        let label = urls.first?.lastPathComponent ?? ""
+        dragLabel = label + (urls.count > 1 ? " 외 \(urls.count - 1)개" : "") + " · " + FileSelection.hint(for: urls)
         show(.drop)
         return .copy
     }
@@ -350,7 +351,7 @@ final class NotchController: ObservableObject {
 
     func drop(_ urls: [URL]) -> Bool {
         guard mode == .drop, model.conversion.enabled, !urls.isEmpty else { return false }
-        model.conversion.load(urls)
+        model.conversion.add(urls)
         selected = .conversion
         show(.tools)
         return true

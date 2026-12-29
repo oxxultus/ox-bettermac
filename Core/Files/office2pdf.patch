@@ -1,0 +1,31 @@
+--- a/src/render/typst_gen_diagrams.rs
++++ b/src/render/typst_gen_diagrams.rs
+@@ -6897,3 +6897,28 @@
+             write_series_marker(out, s_index, s, *x, *y, &color, worksheet_markers);
+         }
++        // BetterMac: use the chart's own cached data, formatting and label flags.
++        if !s.data_labels.is_empty() {
++            let h = data_label_line_h(chart, &s.data_labels);
++            let pt = data_label_text_pt(chart, &s.data_labels);
++            let fill = if chart.text_style.color.is_some() {
++                chart_data_label_fill(chart)
++            } else {
++                "rgb(\"#242424\")".to_string()
++            };
++            for index in 0..categories {
++                let Some(value) = s.value_at_point(index) else { continue };
++                let y = point_y(s, value);
++                if !(plot_y..=plot_y + plot_h).contains(&y) { continue; }
++                let total = if s.data_labels.show_percent { category_total(series, index) } else { 0.0 };
++                let Some(label) = data_label_text(chart, s, index, total) else { continue };
++                let top = if y - h - 5.0 < plot_y { y + 5.0 } else { y - h - 5.0 };
++                let _ = writeln!(
++                    out,
++                    "#place(top + left, dx: {}pt, dy: {}pt, box(width: {}pt, height: {}pt)[#align(center + horizon)[#text(size: {}pt, fill: {})[{}]]])",
++                    format_f64(point_x(index) - band_w / 2.0),
++                    format_f64(top), format_f64(band_w), format_f64(h), format_f64(pt),
++                    fill, escape_typst(&label)
++                );
++            }
++        }
+     }

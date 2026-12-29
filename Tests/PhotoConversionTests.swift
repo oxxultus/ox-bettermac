@@ -71,7 +71,7 @@ struct PhotoConversionTests {
         try data.write(to: doc)
         let text = root.appendingPathComponent("notes.txt")
         try String(repeating: "first page\n", count: 90).appending("last page").write(to: text, atomically: true, encoding: .utf8)
-        let state = FileConversion()
+        let state = FileConversion(folder: root)
         state.load([input])
         precondition(state.target == .image(.jpeg))
         state.resize = .percent
@@ -152,15 +152,90 @@ struct PhotoConversionTests {
         precondition(words.lowercased().contains("hello"))
         let book = URL(fileURLWithPath: "상품.XLSX")
         precondition(NativeDocument(book) == .excel)
-        precondition(NativeDocument.excel.useEmbedded(book, engine: .automatic, installed: false))
-        precondition(!NativeDocument.excel.useEmbedded(book, engine: .automatic, installed: true))
-        precondition(NativeDocument.excel.useEmbedded(book, engine: .embedded, installed: true))
-        let legacy = URL(fileURLWithPath: "기존.xls")
-        precondition(!NativeDocument.excel.useEmbedded(legacy, engine: .automatic, installed: false))
+        precondition(!NativeDocument.isLegacy(book))
+        let legacy = root.appendingPathComponent("기존.xls")
+        try Data().write(to: legacy)
+        state.load([legacy])
+        precondition(!state.allowLegacyOffice && state.validation != nil)
+        do {
+            _ = try PDFExporter.export([legacy], in: root)
+            fatalError("Invoked Office without opt-in")
+        } catch ConversionError.tool(let reason) { precondition(reason.contains("선택")) }
+
+        let sub = root.appendingPathComponent("동명")
+        try fm.createDirectory(at: sub, withIntermediateDirectories: false)
+        let other = sub.appendingPathComponent(text.lastPathComponent)
+        try fm.copyItem(at: text, to: other)
+        state.reset()
+        state.add([text, other, text])
+        precondition(state.files == [text, other] && !state.combining)
+        state.add([invalid])
+        precondition(state.files == [text, other, invalid] && !state.combining)
+        state.add((1...500).map { sub.appendingPathComponent("\($0).txt") })
+        precondition(state.files.count == 3 && state.message != nil)
+        state.start()
+        while state.stage == .running { await Task.yield() }
+        precondition(state.results.count == 2 && Set(state.results).count == 2)
+        precondition(state.problems[invalid] != nil && state.saved[text] != state.saved[other])
+        state.editUnfinished()
+        precondition(state.stage == .ready && state.files == [invalid])
+        state.remove(0)
+        state.add([pdf, excerpt])
+        precondition(state.combining)
+        state.merge = false
+        state.pages = "1"
+        precondition(state.validation == nil && state.extracting)
+        state.start()
+        while state.stage == .running { await Task.yield() }
+        precondition(state.results.count == 2 && state.results.allSatisfy { PDFDocument(url: $0)?.pageCount == 1 })
+        state.add([text, doc])
+        state.merge = true
+        state.pdfName = "../invalid"
+        precondition(state.validation != nil)
+        state.pdfName = "월간 보고서.pdf"
+        state.add([input])
+        state.move(2, by: -1)
+        state.remove(1)
+        precondition(state.combining && state.pdfName == "월간 보고서.pdf")
+        state.start()
+        while state.stage == .running { await Task.yield() }
+        precondition(state.results.first?.lastPathComponent == "월간 보고서.pdf")
+        let link = PDFAnnotation(bounds: CGRect(x: 55, y: 45, width: 70, height: 20), forType: .link, withProperties: nil)
+        link.url = URL(string: "https://example.com")
+        extracted.page(at: 0)?.addAnnotation(link)
+        extracted.page(at: 0)?.rotation = 90
+        let withLink = root.appendingPathComponent("회전.pdf")
+        precondition(extracted.write(to: withLink))
+        let joined = try PDFExporter.export([withLink, input, pdf], in: root, outputName: "월간 보고서")
+        precondition(joined.lastPathComponent == "월간 보고서 2.pdf")
+        let joinedPDF = PDFDocument(url: joined)!
+        precondition(joinedPDF.pageCount == 4 + combined.pageCount)
+        precondition(joinedPDF.page(at: 0)?.rotation == 90)
+        precondition(joinedPDF.page(at: 0)?.annotations.first?.url == link.url)
+        state.load([text, invalid])
+        state.start()
+        while state.stage == .running { await Task.yield() }
+        precondition(state.results.isEmpty && state.problems[invalid] != nil)
+        state.editUnfinished()
+        precondition(state.combining && state.files == [text, invalid])
+        print("Incremental multi-select, PDF output names, partial retry, links, rotation and batch extraction passed")
+        // Locally generated workbook. C2:C4 lack saved SUM results, C5 has
+        // a deliberate cached 240. The line chart references C2:C5 without a cache.
+        let workbook = URL(fileURLWithPath: "Tests/Fixtures/Monthly.xlsx")
+        let workbookData = try Data(contentsOf: workbook)
+        let report = try await Task.detached { try PDFExporter.export([workbook], in: root) }.value
+        let reportText = PDFDocument(url: report)?.string ?? ""
+        let fields = reportText.split(whereSeparator: \.isWhitespace)
+        for value in ["195", "70", "119", "240"] {
+            precondition(fields.filter { $0 == value }.count == 2, "Missing table or chart label: \(value)")
+        }
+        precondition(reportText.contains("생활비") && !fields.contains("237"))
+        precondition((try? Data(contentsOf: workbook)) == workbookData)
+        print("Embedded XLSX formula restoration, cache preservation and chart labels passed")
         let word = root.appendingPathComponent("한글과 표.docx")
         try title.data(from: NSRange(location: 0, length: title.length),
                        documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML]).write(to: word)
-        let exported = try await Task.detached { try PDFExporter.export([word], in: root, engine: .embedded) }.value
+        let exported = try await Task.detached { try PDFExporter.export([word], in: root, engine: .allowLegacyOffice) }.value
         precondition(PDFDocument(url: exported)?.string?.contains("Hello") == true)
         precondition(NativeDocument(URL(fileURLWithPath: "자료.ppt")) == .powerpoint)
         precondition(NativeDocument(URL(fileURLWithPath: "문서.hwpx")) == .hangul)

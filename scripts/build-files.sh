@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
 export MACOSX_DEPLOYMENT_TARGET=14.0 CARGO_PROFILE_RELEASE_STRIP=none
 target="$PWD/.build/rust/filetools"
-cargo build -j4 --locked --manifest-path Core/Files/Cargo.toml --target-dir "$target" --release --target aarch64-apple-darwin
+override=$(python3 scripts/prepare-office.py "$target")
+cargo --config "$override" build -j4 --locked --manifest-path Core/Files/Cargo.toml --target-dir "$target" --release --target aarch64-apple-darwin
 if [[ -n "${TARGET_BUILD_DIR:-}" ]]; then
     tool="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/BetterMacFiles"
     mkdir -p "$(dirname "$tool")"

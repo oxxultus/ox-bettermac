@@ -14,7 +14,7 @@ enum NotchLayout {
     static func surfaceHeight(feature: Feature, width: CGFloat, hasMessage: Bool) -> CGFloat {
         switch feature {
         case .translation: return width < 490 ? 262 : 231
-        case .conversion: return controls + (width < 540 ? 42 : 0) + (hasMessage ? 70 : 0)
+        case .conversion: return controls + (width < 540 ? 60 : 12) + (hasMessage ? 70 : 0)
         default: return controls
         }
     }

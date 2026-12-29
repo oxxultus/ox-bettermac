@@ -19,7 +19,7 @@ struct ConversionView: View {
                     }
                     .dropDestination(for: URL.self) { urls, _ in
                         guard conversion.stage != .running, !conversion.isPicking else { return false }
-                        conversion.load(urls)
+                        conversion.add(urls)
                         return true
                     } isTargeted: { targeted = $0 }
                 Label("이 Mac에서 처리하고 원본과 별도로 저장합니다.", systemImage: "lock")
@@ -29,20 +29,13 @@ struct ConversionView: View {
                 DashboardCard(title: "지원하는 파일", symbol: "square.stack.3d.up", minimumHeight: 0) {
                     supported("사진", "크기 · 목표 용량 · PDF 합치기", "HEIC, HEIF, JPEG, PNG, WebP, TIFF", .photo)
                     Divider()
-                    supported("문서", "PDF로 저장", "HWP·HWPX, XLSX, PPTX, DOCX는 앱 없이도 변환합니다.\n구형 XLS, PPT, DOC는 해당 Microsoft 앱이 필요합니다.", .document)
+                    supported("문서", "PDF로 저장", "HWP·HWPX, XLSX, PPTX, DOCX는 내장 엔진으로 변환합니다.\n구형 XLS, PPT, DOC는 해당 Microsoft 앱이 필요합니다.", .document)
                     Divider()
                     supported("텍스트", "PDF로 저장", "ODT, RTF, TXT, MD, CSV, TSV", .other)
                     Divider()
                     supported("PDF", "페이지 추출 · 합치기 · OCR", "사진과 PDF에서 한글과 영문을 TXT로 추출합니다.", .pdf)
                     Divider()
                     supported("파일", "ZIP 압축 · 풀기 · 이름 변경", "번호를 붙인 사본을 만들고 원본을 보존합니다.", .archive)
-                }
-            } else if !conversion.files.isEmpty {
-                DashboardCard(title: "\(conversion.combining ? "합치는 순서" : "선택한 파일") · \(conversion.files.count)개",
-                              symbol: "list.number", minimumHeight: 0) {
-                    if conversion.files.count > 8 {
-                        ScrollView { fileList }.frame(height: 272)
-                    } else { fileList }
                 }
             }
         }
@@ -62,41 +55,75 @@ struct ConversionView: View {
         }
     }
 
-    private var fileList: some View {
-        LazyVStack(spacing: 2) {
-            ForEach(conversion.files.indices, id: \.self) { index in
-                let file = conversion.files[index]
-                HStack {
+}
+
+struct ConversionFileList: View {
+    @ObservedObject var conversion: FileConversion
+
+    var body: some View {
+        Group {
+            if conversion.files.count > 4 {
+                ScrollView { rows }.frame(height: 160)
+            } else { rows }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var rows: some View {
+        let duplicates = Dictionary(grouping: conversion.files, by: \.lastPathComponent).filter { $0.value.count > 1 }
+        return LazyVStack(spacing: 2) {
+            ForEach(Array(conversion.files.enumerated()), id: \.element) { index, file in
+                HStack(spacing: 8) {
                     Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                        .frame(width: 24, alignment: .trailing)
-                    Label(file.lastPathComponent, systemImage: FileKind.identify(file).symbol)
-                        .lineLimit(1).truncationMode(.middle).help(file.path)
-                    Spacer()
+                        .frame(width: 23, alignment: .trailing)
+                    Image(systemName: FileKind.identify(file).symbol).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: file.lastPathComponent).fontWeight(.medium)
+                            .lineLimit(2).truncationMode(.middle).help(file.path)
+                        if let problem = conversion.problems[file] {
+                            Text(problem).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        } else if duplicates[file.lastPathComponent] != nil {
+                            Text(verbatim: file.deletingLastPathComponent().lastPathComponent)
+                                .font(.caption).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
                     if conversion.stage == .ready {
                         if let name = conversion.previewName(index) {
                             Text("→ " + name).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary).help(name)
                         }
                         if conversion.combining || conversion.target == .rename {
-                            move(index, -1, "위로")
-                            move(index, 1, "아래로")
+                            move(file, index, -1, "위로")
+                            move(file, index, 1, "아래로")
                         }
                         Button { conversion.remove(index) } label: {
                             Image(systemName: "xmark.circle").foregroundStyle(.secondary)
                                 .frame(width: 26, height: 26).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                             .help("목록에서 빼기").accessibilityLabel("\(file.lastPathComponent) 목록에서 빼기")
+                    } else if let url = conversion.saved[file] {
+                        Button {
+                            if conversion.target == .pdf { NSWorkspace.shared.open(url) }
+                            else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text(verbatim: url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                                Image(systemName: "arrow.up.right")
+                            }
+                        }.buttonStyle(.link).help(url.path).accessibilityLabel("\(url.lastPathComponent) 보기")
                     }
-                }.frame(height: 32)
+                }.frame(minHeight: 34)
             }
         }
     }
 
-    private func move(_ index: Int, _ direction: Int, _ title: String) -> some View {
+    private func move(_ file: URL, _ index: Int, _ direction: Int, _ title: String) -> some View {
         Button { conversion.move(index, by: direction) } label: {
             Image(systemName: direction < 0 ? "chevron.up" : "chevron.down")
                 .frame(width: 26, height: 26).contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .accessibilityLabel("\(conversion.files[index].lastPathComponent) \(title)")
+            .accessibilityLabel("\(file.lastPathComponent) \(title)")
             .disabled(!conversion.files.indices.contains(index + direction))
     }
 }
@@ -115,7 +142,7 @@ struct ConversionControls: View {
                     VStack(spacing: 9) {
                         Image(systemName: "square.and.arrow.down").font(.title).foregroundStyle(scheme.panelAction)
                         Text("사진, 문서, PDF 또는 파일을 여기에 놓으세요").font(.headline)
-                        Text("파일 선택").font(.callout.weight(.semibold))
+                        Text("파일 여러 개 선택").font(.callout.weight(.semibold))
                             .foregroundStyle(scheme.panelAction.ink).padding(.horizontal, 20)
                             .frame(height: 32).background(scheme.panelAction, in: RoundedRectangle(cornerRadius: 10))
                     }
@@ -124,7 +151,7 @@ struct ConversionControls: View {
             case .ready:
                 if compact {
                     quickSelection
-                    if conversion.target == .rename || (conversion.target == .pdf && conversion.selection.extracting) {
+                    if conversion.target == .rename || conversion.extracting {
                         destination
                     }
                 } else {
@@ -132,13 +159,18 @@ struct ConversionControls: View {
                         Text(conversion.summary).font(.headline)
                         Text(conversion.size).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         Spacer()
+                        Button { conversion.choose() } label: { Label("파일 추가", systemImage: "plus") }
+                    }
+                    ConversionFileList(conversion: conversion)
+                    HStack {
+                        Text("작업").fontWeight(.medium)
+                        Spacer()
                         taskPicker.fixedSize()
-                        Button("다시 선택") { conversion.choose() }
                     }
                     destination
                     ConversionOptions(conversion: conversion)
                 }
-                if let issue = conversion.validation {
+                if let issue = conversion.validation, !(compact && conversion.extracting && conversion.pages.isEmpty) {
                     Text(issue).font(.caption).foregroundStyle(.secondary).lineLimit(compact ? 1 : nil).help(issue)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -178,18 +210,20 @@ struct ConversionControls: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(count > 0 ? "\(conversion.target.title) \(count)개 저장 완료" : "저장한 파일이 없습니다").font(.headline)
                         if count > 0 && conversion.target != .unzip {
-                            Text(conversion.size).foregroundStyle(.secondary).lineLimit(1)
+                            Text(verbatim: count == 1 ? conversion.results[0].lastPathComponent : conversion.size)
+                                .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                 .help(conversion.folder.path)
                         }
                     }
                     Spacer()
                 }
+                if !compact { ConversionFileList(conversion: conversion) }
                 HStack {
                     Button("새 변환") { conversion.reset() }.buttonStyle(PanelActionStyle())
                     Spacer()
                     if count > 0 {
-                        if conversion.target == .pdf, let pdf = conversion.results.first {
-                            Button(count == 1 ? "PDF 열기" : "첫 PDF 열기") { NSWorkspace.shared.open(pdf) }
+                        if conversion.target == .pdf, count == 1, let pdf = conversion.results.first {
+                            Button("PDF 열기") { NSWorkspace.shared.open(pdf) }
                         }
                         if conversion.target == .pdf {
                             Button { conversion.copyResults() } label: { Image(systemName: "doc.on.doc") }
@@ -202,13 +236,9 @@ struct ConversionControls: View {
                     }
                 }.controlSize(.large)
             }
-            if conversion.stage == .finished, conversion.usedEmbedded, conversion.message == nil {
-                Text("내장 엔진 · 차트 수치와 색상, 글꼴, 쪽 나눔을 원본과 비교하세요.")
-                    .foregroundStyle(.secondary).font(.caption)
-            }
-            if conversion.stage == .finished && !conversion.retryable.isEmpty {
-                Button("내장 엔진으로 다시 시도") { conversion.retryEmbedded() }
-                    .help("내보내지 못한 문서만 다시 처리합니다. 서식이 달라질 수 있습니다.")
+            if !compact && conversion.stage == .finished && !conversion.problems.isEmpty {
+                Button(conversion.combining ? "합칠 목록 수정" : "저장하지 못한 파일 다시 선택") { conversion.editUnfinished() }
+                    .help("저장된 파일은 그대로 유지합니다.")
             }
             if let message = conversion.message {
                 Text(message).font(.callout).foregroundStyle(.orange).lineLimit(compact ? 2 : nil).help(message)
@@ -229,7 +259,7 @@ struct ConversionControls: View {
                 }
             }
             if conversion.selection.supportsPDF {
-                Text(conversion.selection.extracting ? "페이지 추출" : "PDF 저장 · 합치기").tag(ConversionTarget.pdf)
+                Text(compact ? "PDF" : (conversion.selection.extracting ? "페이지 추출" : "PDF 저장 · 합치기")).tag(ConversionTarget.pdf)
             }
             if conversion.selection.supportsOCR { Text("문자 추출 (OCR)").tag(ConversionTarget.ocr) }
             if conversion.selection.kinds == [.archive] { Text("ZIP 압축 풀기").tag(ConversionTarget.unzip) }
@@ -249,13 +279,17 @@ struct ConversionControls: View {
                     .frame(width: narrow ? 34 : 54, height: narrow ? 34 : 54)
                     .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(conversion.summary).font(.headline).lineLimit(1)
-                    if !conversion.size.isEmpty { Text(conversion.size).font(.callout).foregroundStyle(.secondary) }
+                    if let first = conversion.files.first {
+                        Text(verbatim: first.lastPathComponent).font(.headline).lineLimit(2)
+                            .truncationMode(.middle).help(first.path)
+                    }
+                    Text([conversion.summary, conversion.size].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
-                taskPicker.frame(maxWidth: 188)
+                taskPicker.frame(width: narrow ? 135 : 110)
                 Button { conversion.cancel() } label: {
                     Label("취소", systemImage: "xmark")
                 }.buttonStyle(PanelActionStyle()).fixedSize().help("원본을 유지하고 선택을 비웁니다.")
@@ -285,20 +319,11 @@ struct ConversionControls: View {
             Label(conversion.target == .ocr ? "한글 · 영어 → TXT" : (conversion.target == .zip ? "ZIP 한 개로 저장" : "파일별 새 폴더에 풀기"),
                   systemImage: conversion.target == .ocr ? "text.viewfinder" : "doc.zipper")
                 .frame(maxWidth: .infinity, alignment: .leading)
-        } else if conversion.selection.extracting {
+        } else if conversion.extracting {
             HStack {
-                Text("추출할 페이지")
+                Text(conversion.files.count > 1 ? "파일별 추출 범위" : "추출할 페이지")
                 TextField("예: 1-3, 5", text: $conversion.pages).textFieldStyle(.roundedBorder)
                     .accessibilityLabel("추출할 페이지")
-            }
-        } else if conversion.selection.requiresMerge {
-            Label("목록 순서대로 PDF 한 개로 저장합니다.", systemImage: "doc.on.doc")
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            HStack {
-                Label(conversion.combining ? "\(conversion.files.count)개 → PDF 한 개" : "PDF로 저장", systemImage: "doc.richtext")
-                Spacer()
-                if conversion.selection.usesPaper { ConversionOptions.paperPicker($conversion.paper) }
             }
         }
     }

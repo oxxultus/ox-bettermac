@@ -16,7 +16,7 @@ struct NotchDisclosure: View {
         case .display: "밝기와 디스플레이"
         case .network: model.isTestingSpeed ? "속도 측정 중 · 진행 상황" : "네트워크 및 속도 측정"
         case .translation: "번역 도구"
-        case .conversion: conversion.stage == .ready ? "변환 옵션" : "저장 옵션"
+        case .conversion: conversion.stage == .ready ? "파일 목록 및 변환 옵션" : "저장 옵션"
         default: feature.title
         }
     }
@@ -143,8 +143,16 @@ struct NotchDisclosure: View {
             }
         case .conversion:
             VStack(alignment: .leading, spacing: 14) {
-                if conversion.stage == .ready || conversion.stage == .running {
-                    ConversionOptions(conversion: conversion, compact: true)
+                if !conversion.files.isEmpty {
+                    ConversionFileList(conversion: conversion)
+                    if conversion.stage == .finished && !conversion.problems.isEmpty {
+                        Button(conversion.combining ? "합칠 목록 수정" : "저장하지 못한 파일 다시 선택") {
+                            conversion.editUnfinished()
+                        }
+                    }
+                }
+                if conversion.stage == .ready {
+                    ConversionOptions(conversion: conversion)
                     Divider()
                 }
                 HStack {
@@ -153,7 +161,7 @@ struct NotchDisclosure: View {
                         .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         .help(conversion.folder.path(percentEncoded: false))
                     Spacer(minLength: 0)
-                    Button { conversion.choose() } label: { Label("파일 선택", systemImage: "plus") }
+                    Button { conversion.choose() } label: { Label(conversion.stage == .ready ? "파일 추가" : "파일 선택", systemImage: "plus") }
                         .fixedSize()
                     Button { conversion.choose(directory: true) } label: { Label("폴더 변경", systemImage: "folder") }
                         .fixedSize()

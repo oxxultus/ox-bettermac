@@ -72,17 +72,21 @@ BetterMac/Composition        화면, 실행 로직, 구현체를 조립
 
 macOS 15부터 [번역 화면](../BetterMac/Presentation/Features/Translation/Views/TranslationView.swift)과 노치가 [TextTranslation](../BetterMac/Presentation/Features/Translation/State/TextTranslation.swift) 하나를 공유합니다. 서비스 메뉴는 [Info.plist](../BetterMac/Info.plist)의 `NSServices`와 [AppDelegate.translateSelection](../BetterMac/Composition/BetterMacApp.swift)에서 연결합니다. 원문과 결과는 메모리에만 보관합니다.
 
-번역이 멈추면 `phase`에 기록된 요청 ID와 실행 위치(`sidebar`, `notch`)부터 확인하세요. 해당 화면 하나만 [MacTranslation](../BetterMac/Adapters/Translation/MacTranslation.swift)의 SwiftUI 번역 작업을 생성합니다. 원문이나 언어를 바꾸거나 요청을 시작한 화면을 닫으면 해당 요청을 무효화합니다. 다른 화면의 닫힘과 이전 요청의 응답은 현재 결과에 영향을 주지 않습니다. `Tests/TranslationTests.swift`는 언어 다운로드 없이 이 경로를 검사합니다.
+번역이 멈추면 `phase`에 기록된 요청 ID와 실행 위치(`sidebar`, `notch`)부터 확인하세요. 언어를 바꾸거나 입력하면 지원과 설치 상태만 조회합니다. 사용자가 언어팩 받기를 선택할 때만 준비를 요청하고, 설치 직후에는 번역 버튼을 누를 때까지 기다립니다. 해당 화면 하나만 [MacTranslation](../BetterMac/Adapters/Translation/MacTranslation.swift)의 SwiftUI 번역 작업을 생성합니다. 원문이나 언어를 바꾸거나 요청을 시작한 화면을 닫으면 해당 요청을 무효화합니다. 다른 화면의 닫힘과 이전 요청의 응답은 현재 결과에 영향을 주지 않습니다. `Tests/TranslationTests.swift`는 언어 다운로드 없이 이 경로를 검사합니다.
 
 ## 파일 변환
 
 노치와 사이드바는 [FileConversion](../BetterMac/Presentation/Features/Conversion/State/FileConversion.swift)을 공유합니다. [FileSelection](../BetterMac/Adapters/Conversion/ConversionFiles.swift)이 입력 조합을 분류하고 [PhotoEncoder](../BetterMac/Adapters/Conversion/PhotoEncoder.swift)와 [PDFExporter](../BetterMac/Adapters/Conversion/PDFExporter.swift)가 백그라운드에서 저장합니다. 텍스트·RTF·ODT는 [DocumentRenderer](../BetterMac/Adapters/Conversion/DocumentRenderer.swift)가 그립니다. 사진과 PDF의 OCR은 Vision을 사용합니다.
 
-[NativeDocument](../BetterMac/Adapters/Conversion/NativeDocument.swift)는 파일별로 Word·Excel·PowerPoint를 찾습니다. 자동 모드에서 해당 앱이 있으면 임시 사본을 열고 PDF로 내보냅니다. 단일 문서는 원본 앱의 PDF를 그대로 이동합니다. 앱이 없으면 DOCX·XLSX·PPTX는 내장 엔진을 사용합니다. 원본 앱이 실패하면 사용자가 실패분만 내장 엔진으로 재시도합니다. DOC·XLS·PPT는 원본 앱이 필요합니다. HWP·HWPX는 항상 내장 엔진을 사용합니다.
+[NativeDocument](../BetterMac/Adapters/Conversion/NativeDocument.swift)는 XLSX·PPTX·DOCX와 HWP·HWPX를 내장 엔진으로 보냅니다. 구형 XLS·PPT·DOC에서 사용자가 명시적으로 허용할 때만 Microsoft 앱을 조회하고 임시 사본을 엽니다.
 
-[Core/Files](../Core/Files)는 office2pdf, rhwp, ZIP을 묶은 일반 사용자 권한의 단기 프로세스입니다. XPC 서비스나 시작 항목으로 등록하지 않습니다. [빌드 스크립트](../scripts/build-files.sh)가 Cargo.lock 기준으로 빌드하고 앱에 넣습니다. [FileTools](../BetterMac/Adapters/Conversion/FileTools.swift)가 임시 위치에서 완료된 결과만 게시합니다. 내장 엔진은 취소 시 종료하며 외부 Office 앱은 임시 사본을 닫을 때까지 기다립니다.
+선택과 드롭은 준비 중인 목록에 입력 순서대로 추가합니다. 같은 경로만 중복 제거하며 파일별 저장은 실패한 파일과 성공한 결과를 구분합니다. PDF 병합과 추출은 PDFKit의 페이지를 재사용합니다. 이미지와 텍스트만 모은 작업은 한 페이지씩 그립니다.
+
+[Core/Files](../Core/Files)는 office2pdf, IronCalc, rhwp, ZIP을 묶은 일반 사용자 권한의 단기 프로세스입니다. XPC 서비스나 시작 항목으로 등록하지 않습니다. [빌드 스크립트](../scripts/build-files.sh)가 Cargo.lock 기준으로 빌드하고 앱에 넣습니다. [FileTools](../BetterMac/Adapters/Conversion/FileTools.swift)가 임시 위치에서 완료된 결과만 게시합니다. 내장 엔진은 취소 시 종료하며 외부 Office 앱은 임시 사본을 닫을 때까지 기다립니다.
 
 준비 중 취소하면 선택을 비웁니다. 실행 중 취소하면 작성 중인 임시 PDF를 정리하고 이미 저장한 파일은 유지합니다. Debug 빌드 후 `bash scripts/verify-conversion.sh`로 회전, 크기, 문서 페이지, 혼합 병합, 취소와 덮어쓰기 방지를 확인합니다.
+
+[prepare-office.py](../scripts/prepare-office.py)는 Cargo 캐시에서 고정 버전의 office2pdf를 빌드 폴더에 복사한 뒤 꺾은선 값 표시 패치를 적용합니다. XLSX에서 직접 참조하는 셀 범위에 차트 캐시가 없으면 로컬 셀에서 보완합니다. 수식에 저장된 결과가 있으면 그대로 사용하고, 결과가 비어 있는 숫자 수식은 IronCalc로 계산을 시도합니다. 외부 참조, 미지원 수식, 8MB가 넘는 시트 XML의 누락된 결과는 복원을 보장하지 않습니다. 수정된 XML은 임시 메모리에서만 사용합니다.
 
 ## Xcode에서 한 기능만 확인하기
 

@@ -64,6 +64,7 @@ struct NotchView: View {
                     }
                 } else if controller.mode == .drop {
                     Label("여기에 파일 놓기 · \(controller.dragLabel)", systemImage: "square.and.arrow.down")
+                        .lineLimit(1).truncationMode(.middle).padding(.horizontal, 12)
                         .frame(maxWidth: .infinity).frame(height: 86)
                         .background(look.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16))
                         .overlay { RoundedRectangle(cornerRadius: 16).stroke(look.tint, style: StrokeStyle(dash: [5, 5])) }

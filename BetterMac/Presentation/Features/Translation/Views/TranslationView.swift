@@ -12,7 +12,7 @@ struct TranslationView: View {
             DashboardCard(title: "번역 도구", symbol: "slider.horizontal.3", minimumHeight: 0) {
                 Label("한·영 자동은 한국어를 영어로, 다른 언어를 한국어로 번역합니다.", systemImage: "character.bubble")
                 Label("다른 앱에서 문장을 선택한 뒤 서비스 → BetterMac으로 번역을 선택하세요.", systemImage: "cursorarrow.click")
-                Label("이 Mac에서 번역합니다. 처음 사용하는 언어는 다운로드가 필요할 수 있습니다.", systemImage: "lock")
+                Label("언어를 선택한 뒤 필요한 언어팩을 먼저 받으세요. 설치한 언어는 오프라인으로 번역합니다.", systemImage: "lock")
             }
             .font(.callout)
             .fixedSize(horizontal: false, vertical: true)
@@ -45,7 +45,7 @@ struct TranslationControls: View {
         .foregroundStyle(.primary)
         .background {
             if let request = translation.request, request.surface == surface {
-                MacTranslation(model: translation, request: request).id(request.id)
+                MacTranslation(model: translation, request: request).id(request.id).allowsHitTesting(false)
             }
         }
         .task {
@@ -54,6 +54,12 @@ struct TranslationControls: View {
                 let languages = await MacTranslation.languages()
                 if !Task.isCancelled { translation.setLanguages(languages) }
             }
+        }
+        .task(id: translation.draft) {
+            if translation.hasText {
+                do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            }
+            if !Task.isCancelled { translation.inspect(on: surface) }
         }
         .onDisappear { translation.cancel(on: surface) }
         .onChange(of: translation.output?.text) { _, _ in copied = false }
@@ -149,6 +155,21 @@ struct TranslationControls: View {
                 case .idle:
                     Text(notch ? "번역 결과" : "번역한 문장이 여기에 표시됩니다.")
                         .foregroundStyle(.secondary)
+                case .ready(let job):
+                    Label(job.pair + " · 설치됨", systemImage: "checkmark.circle")
+                        .font(.callout).foregroundStyle(.secondary)
+                case .needsDownload(let job):
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label(job.pair, systemImage: "arrow.down.circle").fontWeight(.medium)
+                        Text("먼저 언어팩을 다운로드하세요.").font(.callout)
+                    }
+                case .unsupported(let job):
+                    Text(job.pair + " 조합은 지원되지 않습니다. 다른 언어를 선택하세요.").font(.callout)
+                case .checking, .downloading:
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text(translation.downloading ? "언어팩 다운로드 중…" : "언어팩 확인 중…")
+                    }.font(.callout)
                 case .translating:
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
@@ -175,12 +196,12 @@ struct TranslationControls: View {
         HStack(spacing: 8) {
             Button(action: paste) {
                 ViewThatFits(in: .horizontal) {
-                    Label("붙여넣고 번역", systemImage: "doc.on.clipboard").fixedSize()
+                    Label("붙여넣기", systemImage: "doc.on.clipboard").fixedSize()
                     Image(systemName: "doc.on.clipboard")
                 }
             }
-            .accessibilityLabel("붙여넣고 번역")
-            .help("클립보드의 텍스트로 원문을 바꾸고 바로 번역")
+            .accessibilityLabel("붙여넣기")
+            .help("클립보드의 텍스트를 원문에 붙여넣기")
             Button { translation.clear(); editing = true } label: {
                 ViewThatFits(in: .horizontal) {
                     Label("지우기", systemImage: "xmark").fixedSize()
@@ -200,19 +221,21 @@ struct TranslationControls: View {
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
                 copied = false
             }
-            if let request = translation.request {
-                Button("취소") { translation.cancel(on: request.surface) }
-            } else {
-                Button {
-                    translation.translate(on: surface)
-                } label: {
-                    if case .failed = translation.phase { Text("다시 시도") }
-                    else { Text(notch ? "번역" : "번역  ⌘↩") }
-                }
-                .accessibilityLabel("번역")
-                .keyboardShortcut(.return, modifiers: .command)
-                .buttonStyle(PanelActionStyle(kind: .primary))
-                .disabled(!translation.hasText)
+            switch translation.phase {
+            case .checking(let job), .translating(let job), .downloading(let job):
+                Button("취소") { translation.cancel(on: job.surface) }
+            case .needsDownload(let job):
+                Button(notch ? "언어팩 받기" : "언어팩 다운로드") { translation.download(on: surface) }
+                    .buttonStyle(PanelActionStyle(kind: .primary))
+                    .help(job.pair + " 언어팩을 macOS에서 다운로드")
+            case .ready, .translated:
+                Button(notch ? "번역" : "번역  ⌘↩") { translation.translate(on: surface) }
+                    .accessibilityLabel("번역")
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .buttonStyle(PanelActionStyle(kind: .primary))
+                    .disabled(!translation.hasText)
+            case .unsupported, .idle, .failed:
+                Button("언어 확인") { translation.recheck(on: surface) }
             }
         }
         .buttonStyle(PanelActionStyle())
@@ -224,7 +247,6 @@ struct TranslationControls: View {
             return
         }
         translation.text = text
-        translation.translate(on: surface)
     }
 
     private func copy() {

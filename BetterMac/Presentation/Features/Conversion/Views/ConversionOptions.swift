@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ConversionOptions: View {
     @ObservedObject var conversion: FileConversion
-    var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -56,50 +55,51 @@ struct ConversionOptions: View {
                 note(conversion.capped ? "사진마다 목표 용량에 맞게 품질을 조정하고 필요하면 해상도를 낮춥니다." : "원본 비율을 유지하고 확대하지 않습니다. " + hint)
             case .pdf:
                 let input = conversion.selection
-                if (compact || input.requiresMerge) && input.usesPaper {
+                if input.usesPaper {
                     HStack {
                         Text("용지")
                         Spacer()
                         Self.paperPicker($conversion.paper)
                     }
                 }
-                if input.files.count > 1 && !input.requiresMerge {
+                if input.files.count > 1 {
                     HStack {
                         Text("저장 방식")
                         Spacer()
                         Picker("저장 방식", selection: $conversion.merge) {
-                            Text("파일별 PDF").tag(false)
+                            Text(input.kinds == [.pdf] ? "파일별 추출" : "파일별 PDF").tag(false)
                             Text("하나로 합치기").tag(true)
                         }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 260)
                     }
                 }
-                if input.kinds.contains(.pdf) {
-                    note("기존 PDF의 페이지 크기를 유지합니다. 주석, 링크, 양식과 전자 서명은 옮겨지지 않습니다.")
-                }
-                let renderers = input.nativeDocuments
-                if renderers.contains(.hangul) {
-                    note("한글은 내장 엔진으로 렌더링합니다. 대체 글꼴, 차트, 쪽 나눔은 원본과 비교해 주세요.")
-                }
-                let office = renderers.subtracting([.hangul])
-                if !office.isEmpty {
-                    let apps = office.filter(\.installed)
-                    if !apps.isEmpty && input.legacyApps.isEmpty {
-                        Picker("내보내기", selection: $conversion.engine) {
-                            ForEach(OfficeEngine.allCases, id: \.self) { Text($0.rawValue) }
-                        }.pickerStyle(.segmented)
+                if conversion.canNamePDF {
+                    HStack {
+                        Text("파일 이름")
+                        TextField(conversion.defaultPDFName, text: $conversion.pdfName)
+                            .textFieldStyle(.roundedBorder).accessibilityLabel("저장할 PDF 이름")
+                        Text(".pdf").foregroundStyle(.secondary)
                     }
-                    let native = conversion.engine == .automatic ? apps : input.legacyApps
-                    if !native.isEmpty {
-                        note(native.map(\.rawValue).sorted().joined(separator: " · ") + "에서 임시 사본을 엽니다. 자동화나 파일 접근을 요청할 수 있습니다.")
-                    }
-                    if !office.subtracting(native).isEmpty {
-                        note("내장 엔진으로 PDF를 만듭니다. 차트 수치나 색상, 글꼴, 페이지 배치가 달라질 수 있습니다.")
+                } else if !conversion.extracting {
+                    note(input.kinds.contains(.pdf) ? "원래 이름으로 각각 저장합니다. 기존 PDF는 그대로 복사합니다." : "원래 이름으로 각각 저장하고 이름이 겹치면 번호를 붙입니다.")
+                }
+                if input.kinds.contains(.pdf) && (conversion.combining || conversion.extracting) {
+                    note("페이지 크기와 회전은 유지됩니다. 양식과 전자 서명은 원본을 확인하세요.")
+                }
+                if input.usesEmbedded {
+                    note("내장 엔진으로 변환합니다. 글꼴과 쪽 나눔, 차트, 저장되지 않은 수식 결과가 달라질 수 있습니다.")
+                }
+                if !input.legacyApps.isEmpty {
+                    Toggle("구형 XLS·PPT·DOC에만 Microsoft 앱 사용", isOn: $conversion.allowLegacyOffice)
+                        .toggleStyle(.checkbox)
+                    if conversion.allowLegacyOffice {
+                        note("해당 앱에서 임시 사본을 엽니다. 자동화와 파일 접근 권한이 필요할 수 있습니다.")
+                    } else if !conversion.combining && input.files.contains(where: { !NativeDocument.isLegacy($0) }) {
+                        note("선택하지 않으면 구형 문서는 건너뛰고 나머지 파일을 변환합니다.")
                     }
                 }
                 if input.files.contains(where: { FileKind.documentExtensions.contains($0.pathExtension.lowercased()) }) {
                     note("ODT·RTF는 기본 서식을 사용하며 MD·CSV·TSV는 텍스트로 저장합니다.")
                 }
-                if compact && conversion.combining { note("앱의 파일 변환 화면에서 합치는 순서를 바꿀 수 있습니다.") }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }

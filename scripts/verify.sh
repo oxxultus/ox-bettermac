@@ -16,7 +16,7 @@ xcrun swiftc -module-cache-path .build/swift-module-cache \
   -o .build/checks/quick-access-tests
 .build/checks/quick-access-tests
 xcrun swiftc -module-cache-path .build/swift-module-cache -target arm64-apple-macos14.0 \
-  BetterMac/Presentation/Features/Translation/State/TextTranslation.swift Tests/TranslationTests.swift \
+  BetterMac/Presentation/Features/Translation/State/TextTranslation.swift BetterMac/Adapters/Translation/MacTranslation.swift Tests/TranslationTests.swift \
   -o .build/checks/translation-tests
 .build/checks/translation-tests
 xcrun swiftc -module-cache-path .build/swift-module-cache -target arm64-apple-macos14.0 \
@@ -60,6 +60,7 @@ for configuration in Debug Release; do
   test "$(plutil -extract CFBundleIdentifier raw -o - "$tunnel/Info.plist")" = com.bettermac.app.tunnel
   test -s "$bundle/Resources/ProfileIcons/LucideIcons.json"
   grep -q boringtun "$bundle/Resources/VPN-LICENSE.txt"
+  grep -q "ironcalc 0.9.1" "$bundle/Resources/BetterMacFiles-LICENSE.txt"
   grep -q "rhwp 0.9.3" "$bundle/Resources/BetterMacFiles-LICENSE.txt"
   diff -u <(bash scripts/build-info.sh) "$bundle/Resources/BetterMacBuild.txt"
   for document in privacy.html terms.html legal.css; do
