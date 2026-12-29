@@ -3,7 +3,7 @@
   <h1>BetterMac</h1>
   <p><strong>Mac의 충전 상한과 팬 속도를 노치에서 바로 조절하세요</strong><br>
   노치에서 문장을 바로 번역하고, 사진이나 문서를 끌어 놓아 변환하세요.</p>
-  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.3/BetterMac-0.8.3-arm64.dmg"><strong>0.8.3 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
+  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.4/BetterMac-0.8.4-arm64.dmg"><strong>0.8.4 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/notch.png">
     <img src="docs/assets/notch-light.png" alt="노치 빠른 제어에서 배터리 상태 또는 잠자기 방지 타이머를 펼친 화면" width="660">
@@ -13,7 +13,9 @@
 
 **Apple Silicon · macOS 14 이상 · SwiftUI · 한국어**
 
-Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.3)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.4)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+
+**이 Mac에서 어떤 기능을 쓸 수 있나요?** 일반 설정 → 호환성에서 확인하세요. [기종별 지원표](docs/compatibility.md) · [진단 화면 예시](docs/assets/compatibility.png)
 
 ## 개인정보와 이용약관
 
@@ -22,6 +24,7 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 두 문서는 **일반 설정 → 앱 정보 및 관리 → 개인정보 및 약관**에서 인터넷 연결 없이 읽을 수 있습니다.
 
 - 직접 시작하는 속도 측정은 Cloudflare에 접속 IP를 전달하고 약 45 MB를 사용합니다. 이 Mac에 저장한 최근 30건은 **네트워크 및 VPN → 프로필 → 네트워크 속도 → 측정 기록 → 기록 삭제**에서 지울 수 있습니다.
+- 호환성 검사는 Mac 안에서 진행합니다. 보고서는 직접 저장할 수 있으며 자동 전송되지 않습니다. GitHub 이슈에 직접 게시하면 계정과 보고서가 공개됩니다.
 - 앱 업데이트는 GitHub Pages와 Releases에 연결합니다. 자동 확인은 기본으로 꺼져 있습니다.
 - 개인정보 문의는 [개발자 GitHub 프로필](https://github.com/oxxultus)의 연락처를 이용하세요. **개인정보가 포함된 내용은 공개 이슈에 올리지 마세요.**
 
@@ -159,7 +162,7 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 
 **0.5.4 이하에서 업데이트할 때**는 기존 앱을 종료하고 아래 DMG로 한 번 교체하세요. 저장소 이전으로 업데이트 주소가 바뀌었습니다. 0.5.5부터는 앱에서 다음 버전을 받을 수 있습니다.
 
-1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.3/BetterMac-0.8.3-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
+1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.4/BetterMac-0.8.4-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
 2. 응용 프로그램에서 BetterMac을 엽니다. 처음 실행하면 설명을 읽고 사용할 기능을 고른 뒤 **다음 → 설정 완료**를 누르세요. 선택한 기능에 필요한 헬퍼 등록을 요청합니다. macOS가 요청하면 관리자 승인과 백그라운드 실행 허용을 완료하세요.
 3. 앱 사이드바 하단이나 **일반 설정 → 실행 및 업데이트 → 앱 업데이트**에서 **업데이트 확인**을 누릅니다. 새 버전이 있으면 같은 자리에 파란색 **다운로드** 버튼이 나타납니다. 다운로드 후 **설치 및 재실행**을 선택합니다. 앱이 다시 열리면 필요한 헬퍼 업데이트를 함께 시도합니다.
 
@@ -186,7 +189,7 @@ cd ox-bettermac
 bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 ```
 
-[0.8.3 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.3.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
+[0.8.4 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.4.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
 
 기본 빌드는 앱과 내장 헬퍼의 arm64 아키텍처, 로컬 서명을 검사합니다. 화면, 네트워크, 잠자기 방지, 배터리 정보부터 사용할 수 있습니다. 팀 서명이 없는 빌드에서는 관리자 헬퍼를 설치할 수 없습니다.
 
@@ -248,15 +251,22 @@ WireGuard의 시스템 확장은 Developer ID 배포판에서 사용할 수 있�
 <a id="compatibility"></a>
 ## M 시리즈 호환성
 
-모든 대상은 arm64로 빌드합니다. 지원 여부는 기기 정보와 실제 하드웨어 응답을 기준으로 결정합니다.
+[기종별 지원표](docs/compatibility.md) · [검토한 데이터](docs/compatibility.json) · [보고서 제보](https://github.com/oxxultus/ox-bettermac/issues/new?template=compatibility.yml)
+
+**일반 설정 → 호환성**에서 모델, 칩, macOS, 펌웨어, 배터리 제어 키와 팬별 RPM 범위를 확인합니다. 충전 상한·자동 방전·팬 속도를 각각 제어 가능, 읽기 전용, 미지원, 미검증으로 표시합니다. 앱 시작 시 자동 검사하며 **다시 검사**를 눌러 갱신할 수 있습니다. 제어 가능은 명령 경로가 준비됐다는 뜻입니다. 검사 중에는 충전이나 팬 속도를 변경하지 않습니다.
+
+**보고서 미리보기 → JSON 저장**에서 공개할 내용을 먼저 검토하세요. 공유할 때만 위 제보 링크에 JSON을 붙여 넣습니다. 기기 이름·일련번호·계정·IP 주소·로그를 수집해 첨부하지 않습니다.
+
+[진단 화면 예시](docs/assets/compatibility.png) · [팬이 없는 기종의 예시](docs/assets/compatibility-air.png) · 두 화면은 모의 상태를 사용했습니다.
 
 | 기기 | 예상 동작 | 검증 범위 |
 | --- | --- | --- |
-| MacBook Pro · M4 Pro | 내장 배터리와 팬 감지 대상 | macOS 27.2.1에서 빌드와 내장 배터리 감지 확인. 이전 버전에서 충전 및 팬 동작 일부 확인 |
+| MacBook Pro · M4 Pro | 내장 배터리와 팬 감지 대상 | macOS 27.3에서 진단 코드로 내장 배터리와 CHIE, 팬 2개의 범위 확인. 이전 버전에서 충전 보류 및 팬 제어 일부 확인 |
 | 다른 M 시리즈 MacBook Pro | 지원되는 센서와 팬 제어 범위를 조회 | 다른 칩 실기 미검증 |
 | M 시리즈 MacBook Air | Air로 식별되면 팬 제어와 헬퍼 설치 숨김 | 기기 정보 모의 테스트 |
 | M 시리즈 Mac mini, iMac, Mac Studio, Mac Pro | 내장 배터리가 없으면 충전 관리 숨김. 외장 UPS 제외 | 데스크톱과 UPS 모의 테스트 |
 
+- 팬이나 내장 배터리가 없는 기종에서는 관련 조작부를 기능 관리, 개요, 사이드바, 노치와 위젯에서 숨깁니다. 기존 프리셋과 표시 순서는 유지됩니다.
 - 팬 센서가 일시적으로 비어 있어도 사용자의 기능 설정을 변경하지 않습니다. 읽기 전용 센서에는 저장한 속도를 쓰지 않습니다.
 - 배터리 개요와 노치의 배터리 색은 충전 중(초록), 어댑터 사용(주황), 자동 방전(보라), 배터리 사용(파랑)을 나타냅니다.
 - 충전 제한과 자동 방전을 켜고 어댑터를 연결한 상태에서 상한을 초과해 실제로 방전되면 보라색으로 표시합니다. 이 표시는 전력 흐름을 나타내며 차단 성공 여부는 따로 확인합니다.
