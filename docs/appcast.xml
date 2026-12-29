@@ -6,19 +6,18 @@
     <description>BetterMac for Apple Silicon</description>
     <sparkle:bundleIdentifier>com.bettermac.app</sparkle:bundleIdentifier>
     <item>
-      <title>BetterMac 0.8.2</title>
-      <description><![CDATA[<p>노치에 2초간 머무르거나 눈을 클릭하면 빠른 제어가 펼쳐집니다. 1단에서는 작동 중인 배터리와 팬, VPN 연결 수, 잠자기 방지를 확인할 수 있습니다.</p>
-<p>터빈 다음의 VPN 카드를 클릭하면 마지막으로 연결한 VPN을 켜거나 끕니다. 아래쪽에 잠시 머물면 프로필과 설정이 열립니다. 연결된 프로필 간에 대역이 겹치면 2단에 경고를 표시합니다.</p>]]></description>
-      <pubDate>Mon, 28 Dec 2026 12:58:03 +0000</pubDate>
-      <sparkle:version>40</sparkle:version>
-      <sparkle:shortVersionString>0.8.2</sparkle:shortVersionString>
+      <title>BetterMac 0.8.3</title>
+      <description><![CDATA[노치 카드의 표시등과 선택선을 통일하고 VPN 카드에 전체 연결 수를 표시합니다. 네트워크 및 VPN 도구는 탭에서 바로 열 수 있습니다. 볼트·터빈·졸피뎀 등 앱 화면을 정리하고 강조색을 바꿔도 사이드바 글자가 잘 보이도록 고쳤습니다.]]></description>
+      <pubDate>Tue, 29 Dec 2026 00:54:01 +0000</pubDate>
+      <sparkle:version>41</sparkle:version>
+      <sparkle:shortVersionString>0.8.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.2/BetterMac-0.8.2-arm64.dmg"
-                 sparkle:edSignature="uwzuNWoS2uDHgzxq7OCLjMGSe9AHIXtkTnwEPwMBjOw+5fEJMbrKefftw/IepG42ZM8P5qr1aI0T8xpnGRN6Bw==" length="48529565" type="application/octet-stream"/>
+      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.3/BetterMac-0.8.3-arm64.dmg"
+                 sparkle:edSignature="Fd4pyE6+gfYIn8eZMlPJwEcM0dNvH5OJasQOvp/npiE6iKCkLaEwbPnjbjpytMOOO3XREHUvP1xFAfikYTjCAA==" length="48612786" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: TRntgfpK43dQzJ04+dKoWuf5u39PAFNjb8zIUu91E+LiqK4YCsrhE73/GajWNO7MrHhGWKc9Ywl073c6rzyQAA==
-length: 1481
+edSignature: xMa02RjeavoCIkkiJ7dJuB6qhE/liWf3OuurgV02JoBYNtXD/YExISgj7Jvr4HCEBmv2XXlDqjD6Uay6iSFkDA==
+length: 1337
 -->

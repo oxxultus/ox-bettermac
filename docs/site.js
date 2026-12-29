@@ -2,8 +2,8 @@ const preview = document.querySelector('#preview');
 const modes = document.querySelectorAll('[data-image]');
 const descriptions = {
   notch: preview.alt,
-  'notch-light': '라이트 노치에서 여섯 기능과 잠자기 방지 타이머를 펼친 예시',
-  'notch-fan': '팬 속도 아래에 기본 프리셋과 저장한 프리셋이 펼쳐진 예시',
+  'notch-light': '라이트 노치에서 일곱 기능과 잠자기 방지 타이머를 펼친 예시',
+  'notch-fan': '팬 속도 아래에 터빈 프리셋이 펼쳐진 예시',
 };
 document.querySelector('figcaption').hidden = false;
 for (const button of modes) {
