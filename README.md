@@ -3,7 +3,7 @@
   <h1>BetterMac</h1>
   <p><strong>Mac의 충전 상한과 팬 속도를 노치에서 바로 조절하세요</strong><br>
   노치에서 문장을 바로 번역하고, 사진이나 문서를 끌어 놓아 변환하세요.</p>
-  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.4/BetterMac-0.8.4-arm64.dmg"><strong>0.8.4 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
+  <p><a href="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.5/BetterMac-0.8.5-arm64.dmg"><strong>0.8.5 DMG 다운로드</strong></a> · <a href="https://oxxultus.github.io/ox-bettermac/">제품 소개</a> · <a href="#install">설치와 업데이트</a> · <a href="#compatibility">호환성</a> · <a href="https://github.com/oxxultus/ox-bettermac/issues">문제 제보</a></p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/notch.png">
     <img src="docs/assets/notch-light.png" alt="노치 빠른 제어에서 배터리 상태 또는 잠자기 방지 타이머를 펼친 화면" width="660">
@@ -13,7 +13,7 @@
 
 **Apple Silicon · macOS 14 이상 · SwiftUI · 한국어**
 
-Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.4)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
+Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 체크섬](https://github.com/oxxultus/ox-bettermac/releases/tag/v0.8.5)을 제공합니다. 기본 기능은 Xcode나 관리자 권한 없이 사용할 수 있습니다.
 
 **이 Mac에서 어떤 기능을 쓸 수 있나요?** 일반 설정 → 호환성에서 확인하세요. [기종별 지원표](docs/compatibility.md) · [진단 화면 예시](docs/assets/compatibility.png)
 
@@ -93,7 +93,9 @@ Developer ID로 서명하고 Apple 공증을 받은 [설치 파일과 SHA-256 �
 
 ## 바로 번역
 
-macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙여넣고 번역**을 누르세요. 직접 입력할 때는 **⌘↩**로 번역합니다. 서비스를 지원하는 다른 앱에서는 문장을 선택한 뒤 **서비스 → BetterMac으로 번역**을 사용할 수 있습니다.
+macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 언어를 선택하세요. 팩이 없으면 [언어팩 다운로드](docs/assets/language-pack.png)를 눌러 먼저 설치합니다. 문장을 입력하거나 **붙여넣기**를 누른 뒤 **번역** 또는 **⌘↩**로 번역하세요. 앱을 열거나 문장을 입력하는 것만으로는 언어팩을 내려받지 않습니다.
+
+다른 앱에서 문장을 선택하고 **서비스 → BetterMac으로 번역**을 누르면 설치된 언어로 바로 번역합니다. 언어팩이 없으면 설치 방법을 안내합니다.
 
 <img src="docs/assets/translation.png" width="780" alt="영어 문장을 한국어로 번역한 노치 조작부">
 
@@ -105,28 +107,31 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 
 ## 파일 변환
 
-한 번에 1~500개 파일을 놓을 수 있습니다. 파일을 놓은 뒤 **취소**하면 전체 선택이 비워집니다. 목록에서 **×**를 누르면 해당 파일만 빠집니다. 작업 도중 취소해도 이미 저장한 파일은 유지됩니다.
+파일을 함께 선택하거나 **파일 추가** 또는 드래그로 최대 500개까지 목록에 이어 넣으세요. 노치 아래 **파일 목록 및 변환 옵션**을 펼치면 파일명과 저장 방식을 확인할 수 있습니다. **×**는 해당 파일만 빼고, 변환 전 **취소**는 목록을 비웁니다.
+
+- **파일별 PDF**는 각 파일 이름을 유지하고 같은 이름이 있으면 번호를 붙입니다. [결과 목록](docs/assets/pdf-results.png)에서 원하는 PDF를 열거나 저장하지 못한 파일만 다시 선택할 수 있습니다.
+- **하나로 합치기**는 화살표로 순서를 정하고 PDF 이름을 입력할 수 있습니다. 작업 도중 취소하면 진행 중인 출력은 버리고 이미 저장한 파일은 유지합니다.
 
 | 넣은 파일 | 가능한 작업 |
 | --- | --- |
 | 사진 여러 장 | 한 번에 놓으면 **PDF로 합치기**가 선택됩니다. 목록의 화살표로 순서를 바꾸거나 파일별 PDF를 선택하세요. |
 | HEIC, HEIF, JPEG, PNG, WebP, TIFF | 비율 또는 긴 변 길이로 축소. JPEG·WebP는 품질이나 사진당 목표 KB를 선택하고 PNG는 무손실로 저장 |
 | 사진·PDF | 기기에서 한국어·영어 문자 인식(OCR) 후 파일별 TXT 저장 |
-| XLSX, PPTX, DOCX | Excel·PowerPoint·Word가 설치돼 있으면 해당 앱으로 PDF 내보내기. 없으면 내장 엔진으로 자동 전환 |
-| XLS, PPT, DOC | 해당 Microsoft 앱에서 PDF 내보내기. 원본 앱이 필요한 구형 형식 |
+| XLSX, PPTX, DOCX | Microsoft 앱을 열지 않고 내장 엔진으로 PDF 저장 |
+| XLS, PPT, DOC | **Microsoft 앱 사용**을 직접 선택하면 해당 앱에서 임시 사본을 열어 PDF로 저장 |
 | HWP, HWPX | 한글 설치 없이 내장 엔진으로 PDF 저장 |
 | ODT, RTF, TXT, MD, CSV, TSV | 문서당 32MB까지 A4 또는 Letter PDF로 저장. MD·CSV·TSV는 텍스트로 처리 |
 | PDF 한 개 | `1-3, 5`처럼 쪽 번호를 입력해 페이지 추출 |
-| 사진·문서·PDF 여러 개 | 목록 순서대로 PDF 한 개로 합치기 |
+| 사진·문서·PDF 여러 개 | 목록 순서대로 합치거나 파일별로 저장. PDF만 여러 개 넣으면 같은 쪽 범위를 각각 추출할 수 있습니다. |
 | 일반 파일 | 공통 이름과 시작 번호로 사본 일괄 저장, ZIP 압축 또는 해제. 압축은 2GB까지, 해제는 ZIP당 2GB·10,000개 항목까지 |
 
-**원본 서식과 차트가 중요할 때** 자동 모드를 사용하세요. 해당 Microsoft 앱에서 임시 사본을 열며, 자동화와 파일 접근 권한을 요청할 수 있습니다. 앱이 내보내지 못했다면 최신 형식에 한해 **내장 엔진으로 다시 시도**를 선택할 수 있습니다. 내장 엔진은 128MB까지 지원합니다. 글꼴, 차트 색상과 수치 레이블, 쪽 나눔은 원본과 다를 수 있습니다. 내보낸 뒤 **PDF 열기**로 결과를 확인하세요.
+내장 엔진은 한글·Office 문서 한 개당 최대 128MB를 지원합니다. XLSX·PPTX·DOCX는 [office2pdf](https://github.com/developer0hye/office2pdf)로 렌더링합니다. XLSX에 저장된 수식 결과가 있으면 그대로 사용하고, 비어 있는 숫자 결과는 [IronCalc](https://github.com/ironcalc/IronCalc)로 계산을 시도합니다. 글꼴, 인쇄 영역, 차트 레이블과 일부 수식은 원본과 다를 수 있습니다. 외부 참조나 복잡한 수식이 있다면 계산 결과가 저장된 파일을 사용하세요. 구형 XLS·PPT·DOC는 Microsoft 앱과 자동화 권한이 필요합니다.
 
 원본과 별도 파일로 저장합니다. 이름 일괄 변경은 기존 파일과 이름이 겹치면 해당 사본을 건너뜁니다. 목표 용량을 맞추기 위해 사진 해상도가 낮아질 수 있습니다. 사진의 위치 정보는 옮기지 않습니다. PDF 병합·추출 시 주석, 링크, 양식, 전자 서명은 보존되지 않을 수 있습니다. ZIP은 일반 파일만 지원하며 암호화된 항목과 심볼릭 링크는 풀지 않습니다.
 
 <details>
 <summary>사진 크기와 압축 품질 설정 보기</summary>
-<p align="center"><img src="docs/assets/conversion.png" alt="사진의 긴 변을 1920px로 줄이고 WebP 품질을 90%로 선택한 화면" width="580"></p>
+<p align="center"><img src="docs/assets/conversion.png" alt="노치에서 문서 세 개의 이름을 확인하고 파일별 PDF를 선택한 화면" width="580"></p>
 </details>
 
 ## 데스크탑 위젯
@@ -162,7 +167,7 @@ macOS 15 이상에서 **노치 또는 사이드바 → 번역**을 열고 **붙�
 
 **0.5.4 이하에서 업데이트할 때**는 기존 앱을 종료하고 아래 DMG로 한 번 교체하세요. 저장소 이전으로 업데이트 주소가 바뀌었습니다. 0.5.5부터는 앱에서 다음 버전을 받을 수 있습니다.
 
-1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.4/BetterMac-0.8.4-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
+1. [DMG](https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.5/BetterMac-0.8.5-arm64.dmg)를 열고 BetterMac을 **응용 프로그램** 폴더에 복사합니다. 이전 버전이 실행 중이면 먼저 종료합니다.
 2. 응용 프로그램에서 BetterMac을 엽니다. 처음 실행하면 설명을 읽고 사용할 기능을 고른 뒤 **다음 → 설정 완료**를 누르세요. 선택한 기능에 필요한 헬퍼 등록을 요청합니다. macOS가 요청하면 관리자 승인과 백그라운드 실행 허용을 완료하세요.
 3. 앱 사이드바 하단이나 **일반 설정 → 실행 및 업데이트 → 앱 업데이트**에서 **업데이트 확인**을 누릅니다. 새 버전이 있으면 같은 자리에 파란색 **다운로드** 버튼이 나타납니다. 다운로드 후 **설치 및 재실행**을 선택합니다. 앱이 다시 열리면 필요한 헬퍼 업데이트를 함께 시도합니다.
 
@@ -189,7 +194,7 @@ cd ox-bettermac
 bash scripts/build-mac.sh && open .build/Build/Products/Release/BetterMac.app
 ```
 
-[0.8.4 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.4.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
+[0.8.5 소스 ZIP](https://github.com/oxxultus/ox-bettermac/archive/refs/tags/v0.8.5.zip)을 받았다면 압축을 푼 폴더에서 마지막 줄만 실행하세요. 첫 빌드에는 Sparkle, libwebp, Rust 의존성과 Skia를 받을 인터넷 연결이 필요합니다. 파일 도구는 별도의 Cargo 프로젝트로 빌드됩니다. Xcode에서는 `BetterMac.xcodeproj`를 열고 **BetterMac → My Mac**을 선택합니다.
 
 기본 빌드는 앱과 내장 헬퍼의 arm64 아키텍처, 로컬 서명을 검사합니다. 화면, 네트워크, 잠자기 방지, 배터리 정보부터 사용할 수 있습니다. 팀 서명이 없는 빌드에서는 관리자 헬퍼를 설치할 수 없습니다.
 
