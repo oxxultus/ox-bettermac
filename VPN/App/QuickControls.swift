@@ -13,15 +13,6 @@ extension Model {
     }
   }
 
-  var quickTarget: ProfileSummary? {
-    let items = quickProfiles
-    if let recentID { return items.first(where: { $0.id == recentID }) }
-    // A first visit can see an already-connected service. Never pick an arbitrary
-    // disconnected profile by name, position or the order async reads completed.
-    let online = items.filter(\.online)
-    return online.count == 1 ? online.first : nil
-  }
-
   private func overlapsActiveRoute(_ id: ProfileID) -> Bool {
     guard let routes = report.input[id], !activeReport.input.isEmpty else { return false }
     var candidate = activeReport.input
@@ -73,15 +64,15 @@ extension Model {
     }
   }
 
-  // Counts are independent of the default target, the search filter and interface state.
+  // The tile reflects all live tunnels, regardless of recent use or search filters.
   var activeCount: Int { quickProfiles.filter(\.online).count }
 
-  // The face describes every live tunnel. The most recent profile only decides the click action.
   var quickStatus: String {
     let count = activeCount
     if count > 0 { return "\(count)개 연결" }
     if isReadingProfiles { return "확인 중" }
-    if let target = quickTarget, quickAction(for: target.id) == .cancel { return "연결 중" }
+    if link == .starting || link == .retrying || mesh.value?.state == .starting
+      || l2tp.items.contains(where: { $0.state == .connecting }) { return "연결 중" }
     return "꺼짐"
   }
 
@@ -138,8 +129,18 @@ extension VPNView {
   public var body: some View { content(m.activeCount, m.activeReport.count) }
 }
 
-@MainActor public struct VPNQuickTile<Face: View>: View {
+/// The appearance editor shows live status without adding a second focusable button.
+@MainActor public struct VPNQuickPreview<Face: View>: View {
   @ObservedObject private var m = VPNView.shared
+  private let face: (Int, String) -> Face
+
+  public init(@ViewBuilder face: @escaping (Int, String) -> Face) { self.face = face }
+
+  public var body: some View { face(m.activeCount, m.quickStatus) }
+}
+
+@MainActor public struct VPNQuickTile<Face: View>: View {
+  @ObservedObject private var m: Model
   private let face: (Int, String) -> Face
   @State private var hoverTask: Task<Void, Never>?
   @State private var faceHeight: CGFloat = 0
@@ -147,41 +148,47 @@ extension VPNView {
   private let selected: Bool
   private let showList: () -> Void
   private let closeList: () -> Void
-  private let openApp: () -> Void
 
-  public init(selected: Bool, showList: @escaping () -> Void, closeList: @escaping () -> Void = {},
-              openApp: @escaping () -> Void, @ViewBuilder face: @escaping (Int, String) -> Face) {
+  public init(selected: Bool, showList: @escaping () -> Void, closeList: @escaping () -> Void,
+              @ViewBuilder face: @escaping (Int, String) -> Face) {
+    self.init(model: VPNView.shared, selected: selected, showList: showList, closeList: closeList, face: face)
+  }
+
+  init(model: Model, selected: Bool, showList: @escaping () -> Void, closeList: @escaping () -> Void,
+       @ViewBuilder face: @escaping (Int, String) -> Face) {
+    m = model
     self.face = face
     self.selected = selected
     self.showList = showList
     self.closeList = closeList
-    self.openApp = openApp
+  }
+
+  private func toggleList() {
+    hoverTask?.cancel()
+    if selected { closeList() } else { showList() }
   }
 
   public var body: some View {
-    let target = m.quickTarget
-    let count = m.activeCount
-    let intent = target.flatMap { m.quickAction(for: $0.id) }
-    let name = target?.name ?? (m.isReadingProfiles ? "확인 중…" : "프로필 선택")
     let status = m.quickStatus
-    let hint: String = switch intent {
-    case nil, .blocked: "프로필 펼치기"
-    case .some(let action): name + " " + action.rawValue
+    let hint = selected ? "VPN 프로필 접기" : "VPN 프로필과 설정 펼치기"
+    Button(action: toggleList) {
+      face(m.activeCount, status)
     }
-    Button {
-      hoverTask?.cancel()
-      guard let target, let intent, intent != .blocked else { showList(); return }
-      m.routeQuick(intent, item: target, openApp: openApp)
-    } label: {
-      face(count, status)
-    }
-    .help(hint + " · 아래쪽에 머무르면 VPN 프로필과 설정이 열립니다.")
+    .help(hint)
     .accessibilityLabel("VPN").accessibilityValue(status).accessibilityHint(hint)
-    .accessibilityAction(named: selected ? "VPN 프로필 접기" : "VPN 프로필과 설정 펼치기") {
-      if selected { closeList() } else { showList() }
+    .focusable()
+    .onKeyPress(keys: [.downArrow, .space, .return], phases: .down) { press in
+      guard press.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
+      if press.key == .downArrow {
+        hoverTask?.cancel()
+        showList()
+      } else {
+        toggleList()
+      }
+      return .handled
     }
-    .onKeyPress(.downArrow) { showList(); return .handled }
-    // Hover only. A click anywhere on the face still targets the recent profile.
+    // Cancel on mouse-down so a pending hover cannot open the list before button-up.
+    .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in hoverTask?.cancel() })
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { faceHeight = $0 }
     .onContinuousHover { phase in
       let inside: Bool
@@ -199,15 +206,8 @@ extension VPNView {
         showList()
       }
     }
-    .contextMenu {
-      Button(selected ? "VPN 프로필 접기" : "VPN 프로필과 설정 펼치기") {
-        if selected { closeList() } else { showList() }
-      }
-    }
+    .contextMenu { Button(hint, action: toggleList) }
     .onDisappear { hoverTask?.cancel(); inLowerEdge = false }
-    .onChange(of: m.quickFailure) { _, failure in
-      if !selected && failure != nil { showList() }
-    }
   }
 }
 

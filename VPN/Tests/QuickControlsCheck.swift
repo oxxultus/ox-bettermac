@@ -1,4 +1,43 @@
-import Foundation
+import SwiftUI
+
+// Only send events to this test window. Never move the pointer or activate another app.
+@MainActor private func checkTilePress(_ model: Model) async throws {
+  let online = model.quickProfiles.filter(\.online).map(\.id)
+  let recent = model.recentID
+  let screen = model.screen
+  let window = NSWindow(contentRect: NSRect(x: -22000, y: -22000, width: 120, height: 110),
+                        styleMask: .borderless, backing: .buffered, defer: false)
+  window.alphaValue = 0.01
+  defer { window.orderOut(nil) }
+  var actions = [String]()
+  func tile(_ selected: Bool) -> some View {
+    VPNQuickTile(model: model, selected: selected, showList: { actions.append("open") },
+                 closeList: { actions.append("close") }) { _, status in
+      Text(status).frame(width: 120, height: 110).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+  func click(_ type: NSEvent.EventType) {
+    let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 60, y: 55), modifierFlags: [],
+      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+      context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+    window.sendEvent(event)
+  }
+  let host = NSHostingView(rootView: tile(false))
+  window.contentView = host
+  window.orderFrontRegardless()
+  for selected in [false, true] {
+    host.rootView = tile(selected)
+    host.layoutSubtreeIfNeeded()
+    try await Task.sleep(for: .milliseconds(100))
+    click(.leftMouseDown)
+    try await Task.sleep(for: .milliseconds(50))
+    click(.leftMouseUp)
+    try await Task.sleep(for: .milliseconds(100))
+    precondition(actions == (selected ? ["open", "close"] : ["open"]), "Only toggle the VPN list")
+    precondition(model.quickProfiles.filter(\.online).map(\.id) == online)
+    precondition(model.recentID == recent && model.screen == screen)
+  }
+}
 
 @MainActor func checkQuickVPN(_ bytes: Data) async throws {
   let suite = "BetterMacVPNTest." + UUID().uuidString
@@ -21,12 +60,13 @@ import Foundation
   precondition(model.activeCount == 0 && model.activeWarnings.isEmpty && model.report.count > 0,
                "Dormant overlaps never light the notch or produce an active warning")
   let wg = ProfileID.wireGuard(other.id)
-  precondition(model.quickTarget == nil && model.quickAction(for: wg) == .setup)
+  precondition(model.quickStatus == "꺼짐" && model.quickAction(for: wg) == .setup)
   await model.performQuick(.connect, for: wg)
   precondition(vpn.starts == 0 && model.recentID == nil)
   await model.checkExtension()
   await model.performQuick(.connect, for: wg)
-  precondition(vpn.starts == 1 && model.recentID == wg && model.quickTarget?.online == true)
+  precondition(vpn.starts == 1 && model.recentID == wg && model.quickStatus == "1개 연결")
+  try await checkTilePress(model)
   precondition(model.quickAction(for: .wireGuard(first.id)) == .blocked)
   await model.performQuick(.connect, for: .wireGuard(first.id))
   await model.performQuick(.connect, for: wg)
@@ -35,29 +75,35 @@ import Foundation
   await model.refreshL2TP()
   precondition(model.activeCount == 2 && model.activeReport.count == 1)
   precondition(model.quickStatus == "2개 연결")
+  try await checkTilePress(model)
   precondition(model.activeWarnings.first?.contains("Research") == true)
   precondition(model.activeWarnings.first?.contains("Other") == true)
   model.filter = "missing"
-  precondition(model.activeCount == 2 && model.quickTarget?.id == wg)
+  precondition(model.activeCount == 2 && model.recentID == wg)
   await model.performQuick(.disconnect, for: wg)
-  precondition(model.activeCount == 1 && model.activeWarnings.isEmpty && model.quickTarget?.id == wg)
-  precondition(model.quickTarget?.online == false && model.quickStatus == "1개 연결",
+  precondition(model.activeCount == 1 && model.activeWarnings.isEmpty && model.recentID == wg)
+  precondition(model.link == .idle && model.quickStatus == "1개 연결",
                "The inactive recent profile must not hide a different live VPN")
   await model.performQuick(.disconnect, for: wg)
+  await l2tp.set([L2TPProfile(id: "side", name: "Research", state: .connecting)])
+  await model.refreshL2TP()
+  precondition(model.activeCount == 0 && model.quickStatus == "연결 중" && model.recentID == wg,
+               "A connecting profile must be visible even when it is not the most recent VPN")
   await l2tp.set([])
   await model.refreshL2TP()
   precondition(model.quickStatus == "꺼짐")
   precondition(model.activeCount == 0 && model.quickAction(for: wg) == .connect)
   await model.performQuick(.connect, for: wg)
-  precondition(model.activeCount == 1 && model.quickTarget?.id == wg)
+  precondition(model.activeCount == 1 && model.recentID == wg)
   await model.performQuick(.disconnect, for: wg)
-  precondition(model.link == .idle && model.quickTarget?.id == wg)
+  precondition(model.link == .idle && model.recentID == wg)
   let reopened = create()
   await reopened.start()
   await reopened.checkExtension()
-  precondition(reopened.quickTarget?.id == wg && vpn.starts == 2)
+  try await checkTilePress(reopened)
+  precondition(reopened.recentID == wg && vpn.starts == 2)
   reopened.remove(other)
-  precondition(reopened.quickTarget == nil && reopened.recentID == nil)
+  precondition(reopened.quickAction(for: wg) == nil && reopened.recentID == nil)
   await reopened.performQuick(.connect, for: wg)
   precondition(vpn.starts == 2)
   await reopened.performQuick(.connect, for: .tailscale)
@@ -78,5 +124,5 @@ import Foundation
   await reopened.performQuick(.disconnect, for: service)
   let commands = await l2tp.commands
   precondition(commands.map(\.action) == [.connect, .disconnect])
-  print("Passed: notch VPN actions, persisted success, deletion, stale clicks and overlapping routes")
+  print("Passed: notch VPN disclosure (0/1/2 connections), profile actions, persisted success, deletion, stale clicks and overlapping routes")
 }

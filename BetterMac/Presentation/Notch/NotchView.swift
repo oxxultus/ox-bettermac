@@ -230,8 +230,7 @@ struct NotchView: View {
         return Group {
             if feature == .network {
                 VPNQuickTile(selected: active, showList: controller.showVPNList,
-                             closeList: { controller.pressTile(.network) },
-                             openApp: { controller.open(.network) }) { count, status in
+                             closeList: { controller.pressTile(.network) }) { count, status in
                     NotchTile(feature: feature, conversion: conversion, vpn: (count, status))
                 }
                 .buttonStyle(NotchTileStyle())

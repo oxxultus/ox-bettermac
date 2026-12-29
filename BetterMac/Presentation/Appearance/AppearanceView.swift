@@ -251,7 +251,7 @@ private struct QuickAccessEditor: View {
         let hidden = enabled.filter { look.quick.hidden.contains($0) }
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("숨겨도 기능은 계속 작동합니다. 실제 노치에서 VPN을 누르면 최근 연결을 켜거나 끄고, 카드 아래를 가리키면 프로필이 열립니다.")
+                Text("숨겨도 기능은 계속 작동합니다. 노치에서 VPN 카드를 누르면 프로필 목록이 열립니다. 연결은 각 프로필의 스위치로 바꾸세요.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Button("빠른 제어 열기") { model.openQuickControls.send() }
@@ -266,12 +266,11 @@ private struct QuickAccessEditor: View {
                     ForEach(visible) { feature in
                         VStack(spacing: 5) {
                             if feature == .network {
-                                VPNQuickTile(selected: false, showList: {}, openApp: {}) { count, status in
+                                VPNQuickPreview { count, status in
                                     NotchTile(feature: feature, conversion: model.conversion, vpn: (count, status))
                                 }
-                                    .buttonStyle(.plain)
-                                    .allowsHitTesting(false).accessibilityHidden(true)
-                                    .task { await VPNView.monitorNotch() }
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                                .task { await VPNView.monitorNotch() }
                             } else {
                                 NotchTile(feature: feature, conversion: model.conversion)
                             }
