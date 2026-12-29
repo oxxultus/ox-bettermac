@@ -87,6 +87,7 @@ final class NotchController: ObservableObject {
             NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
                 .map { _ in () }.eraseToAnyPublisher(),
             look.$quick.map { _ in () }.eraseToAnyPublisher(),
+            model.$unsupportedFeatures.map { _ in () }.eraseToAnyPublisher(),
             model.$disabledFeatures.map { _ in () }.eraseToAnyPublisher(),
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification).map { _ in () }.eraseToAnyPublisher()
         ]).receive(on: RunLoop.main).sink { [weak self] in self?.reposition() }.store(in: &subscriptions)

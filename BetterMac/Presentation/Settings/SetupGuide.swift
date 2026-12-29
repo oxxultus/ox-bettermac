@@ -13,16 +13,17 @@ struct SetupGuide: View {
     }
 
     var body: some View {
-        let feature = steps[step]
-        let last = step == steps.count - 1
+        let index = min(step, steps.count - 1)
+        let feature = steps[index]
+        let last = index == steps.count - 1
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 Image(nsImage: look.image(look.icon)).resizable().frame(width: 38, height: 38)
                 Text(model.needsSetup ? "BetterMac 시작하기" : "기능 안내").font(.headline)
                 Spacer()
-                Text("\(step + 1) / \(steps.count)").monospacedDigit().foregroundStyle(.secondary)
+                Text("\(index + 1) / \(steps.count)").monospacedDigit().foregroundStyle(.secondary)
             }
-            ProgressView(value: Double(step + 1), total: Double(steps.count))
+            ProgressView(value: Double(index + 1), total: Double(steps.count))
             VStack(alignment: .leading, spacing: 14) {
                 Image(systemName: feature.symbol).font(.system(size: 33, weight: .medium))
                     .foregroundStyle(.tint).frame(height: 46)
@@ -54,9 +55,9 @@ struct SetupGuide: View {
             HStack {
                 if !model.needsSetup { Button("닫기") { dismiss() }.keyboardShortcut(.cancelAction) }
                 Spacer()
-                if step > 0 { Button("이전") { step -= 1 } }
+                if index > 0 { Button("이전") { step = index - 1 } }
                 Button(last ? (model.needsSetup ? "설정 완료" : "완료") : "다음") {
-                    if !last { step += 1 }
+                    if !last { step = index + 1 }
                     else if model.needsSetup {
                         look.notch = notch
                         model.finishSetup(selected: selected)

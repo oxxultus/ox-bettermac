@@ -1,0 +1,23 @@
+name: Mac 호환성 보고서
+description: BetterMac의 하드웨어 호환성 결과를 공개 지원표에 제보합니다.
+title: "[호환성] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        일반 설정 → 호환성 → 보고서 미리보기에서 확인한 JSON만 붙여 넣어 주세요.
+        일련번호, 계정, VPN, IP 주소, 로그나 스크린샷은 올리지 마세요.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 공개 동의
+      options:
+        - label: 이슈 및 게시 계정이 공개되며 검토한 결과가 기종별 지원표에 반영될 수 있음을 확인했습니다.
+          required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: 보고서 JSON
+      render: json
+    validations:
+      required: true

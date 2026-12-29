@@ -8,7 +8,7 @@ struct WidgetPanel: View {
 
     var body: some View {
         Group {
-            if let state = entry.state {
+            if let state = entry.state, state.supports(kind) {
                 switch kind {
                 case .battery: battery(state, compact: false)
                 case .turbine: fans(state, compact: false)
@@ -16,13 +16,19 @@ struct WidgetPanel: View {
                 case .overview:
                     let compact = family == .systemMedium
                     VStack(spacing: compact ? 8 : 16) {
-                        HStack(spacing: 14) {
-                            Link(destination: WidgetState.Kind.battery.url) { battery(state, compact: compact) }
+                        if state.supports(.battery) || state.supports(.turbine) {
+                            HStack(spacing: 14) {
+                                if state.supports(.battery) {
+                                    Link(destination: WidgetState.Kind.battery.url) { battery(state, compact: compact) }
+                                }
+                                if state.supports(.battery) && state.supports(.turbine) { Divider() }
+                                if state.supports(.turbine) {
+                                    Link(destination: WidgetState.Kind.turbine.url) { fans(state, compact: compact) }
+                                }
+                            }
+                            .buttonStyle(.plain)
                             Divider()
-                            Link(destination: WidgetState.Kind.turbine.url) { fans(state, compact: compact) }
                         }
-                        .buttonStyle(.plain)
-                        Divider()
                         sleep(state.timer.at(entry.date), horizontal: compact)
                         if !compact {
                             Divider()
@@ -40,7 +46,7 @@ struct WidgetPanel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Image(systemName: "macbook").font(.title2).foregroundStyle(.blue)
                     Text("BetterMac").font(.headline)
-                    Text("앱을 열어 연결하세요").font(.caption).foregroundStyle(.secondary)
+                    Text(entry.state == nil ? "앱을 열어 연결하세요" : "이 Mac에서 사용할 수 없는 위젯입니다.").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }

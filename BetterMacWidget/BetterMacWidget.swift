@@ -7,9 +7,11 @@ struct ControlEntry: TimelineEntry {
 
     static var example: Self {
         let now = Date.now
+        let hardware = WidgetState.read()
         return .init(date: now, state: .init(timer: .running(until: now.addingTimeInterval(1800)),
             battery: .init(level: 65, status: .adapter, limit: 65, temperature: 32),
-            batteryNote: "", fans: .init(speeds: [1850, 1920], status: "자동 제어"), updated: now))
+            batteryNote: "", fans: .init(speeds: [1850, 1920], status: "자동 제어"), updated: now,
+            hasBattery: hardware?.hasBattery, hasFans: hardware?.hasFans))
     }
 }
 
@@ -36,7 +38,7 @@ private func configuration(_ kind: WidgetState.Kind, _ name: String, _ detail: S
     StaticConfiguration(kind: kind.id, provider: ControlsProvider()) { entry in
         WidgetPanel(kind: kind, entry: entry)
             .containerBackground(.background, for: .widget)
-            .widgetURL(kind.url)
+            .widgetURL(entry.state?.supports(kind) == false ? WidgetState.Kind.overview.url : kind.url)
     }
     .configurationDisplayName(name)
     .description(detail)
@@ -45,7 +47,7 @@ private func configuration(_ kind: WidgetState.Kind, _ name: String, _ detail: S
 
 private struct SummaryWidget: Widget {
     var body: some WidgetConfiguration {
-        configuration(.overview, "한눈에 보기", "배터리와 팬을 확인하고 잠자기 타이머를 제어합니다.")
+        configuration(.overview, "한눈에 보기", "이 Mac의 상태를 확인하고 잠자기 타이머를 제어합니다.")
     }
 }
 
@@ -67,8 +69,38 @@ private struct TimerWidget: Widget {
     }
 }
 
+// WidgetBundleBuilder only accepts availability conditions. Choose the bundle
+// at launch from the last snapshot. Existing timelines are also filtered in WidgetPanel.
 @main
-struct BetterMacWidgets: WidgetBundle {
+enum BetterMacWidgets {
+    static func main() {
+        let state = WidgetState.read()
+        switch (state?.supports(.battery) != false, state?.supports(.turbine) != false) {
+        case (true, true): AllWidgets.main()
+        case (true, false): BatteryWidgets.main()
+        case (false, true): FanWidgets.main()
+        case (false, false): TimerWidget.main()
+        }
+    }
+}
+
+private struct BatteryWidgets: WidgetBundle {
+    var body: some Widget {
+        SummaryWidget()
+        BatteryWidget()
+        TimerWidget()
+    }
+}
+
+private struct FanWidgets: WidgetBundle {
+    var body: some Widget {
+        SummaryWidget()
+        FanWidget()
+        TimerWidget()
+    }
+}
+
+private struct AllWidgets: WidgetBundle {
     var body: some Widget {
         SummaryWidget()
         BatteryWidget()

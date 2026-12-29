@@ -8,6 +8,16 @@ import Foundation
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(WidgetState.self, from: data)
         precondition(decoded == state && decoded.fans.peak == nil)
+        precondition(decoded.supports(.battery) && decoded.supports(.turbine))
+        var filtered = decoded
+        filtered.hasFans = false
+        precondition(!filtered.supports(.turbine) && filtered.supports(.battery))
+        precondition(filtered.shouldReload(after: decoded, lastReload: now))
+        filtered.hasBattery = false
+        precondition(!filtered.supports(.battery) && filtered.supports(.caffeine) && filtered.supports(.overview))
+        let filteredData = try JSONEncoder().encode(filtered)
+        let restored = try JSONDecoder().decode(WidgetState.self, from: filteredData)
+        precondition(restored == filtered)
         precondition(state.timer.at(now) == .idle && state.timer.at(now.addingTimeInterval(-1)) == state.timer)
         precondition(WidgetState.Timer.running(until: nil).at(now) == .running(until: nil))
         precondition(WidgetState.Timer.disabled.at(now) == .disabled)

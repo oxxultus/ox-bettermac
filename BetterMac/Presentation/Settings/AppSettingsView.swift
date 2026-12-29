@@ -32,7 +32,7 @@ private struct AppManagementCard: View {
             } else {
                 if model.needsApproval {
                     HStack {
-                        Text("충전과 팬을 제어하려면 백그라운드 실행을 허용하세요.")
+                        Text("하드웨어를 제어하려면 백그라운드 실행을 허용하세요.")
                         Spacer()
                         Button("시스템 설정에서 승인") { model.services.environment.openApprovalSettings() }
                             .buttonStyle(.borderedProminent)
@@ -53,7 +53,7 @@ private struct AppManagementCard: View {
                     }
                 }
                 HStack(spacing: 16) {
-                    Text("제거하면 충전과 팬 제어를 macOS에 돌려주고 앱을 휴지통으로 옮깁니다.")
+                    Text("제거하면 하드웨어 제어를 macOS에 돌려주고 앱을 휴지통으로 옮깁니다.")
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button("BetterMac 제거…", role: .destructive) { removing = true }
@@ -65,7 +65,7 @@ private struct AppManagementCard: View {
             Button("취소", role: .cancel) {}
             Button("BetterMac 제거", role: .destructive) { model.manageHelpers(.remove) }
         } message: {
-            Text("타이머를 중지하고 충전·팬 제어와 로그인 항목을 해제합니다. 헬퍼 제거에 실패하면 앱은 남습니다. 개인 설정과 디스플레이 등록은 유지됩니다.")
+            Text("타이머를 중지하고 하드웨어 제어와 로그인 항목을 해제합니다. 헬퍼 제거에 실패하면 앱은 남습니다. 개인 설정과 디스플레이 등록은 유지됩니다.")
         }
     }
 }
@@ -74,6 +74,7 @@ struct AppSettingsView: View {
     private enum Tab: String, CaseIterable {
         case features = "기능 관리"
         case launch = "실행 및 업데이트"
+        case compatibility = "호환성"
         case about = "앱 정보 및 관리"
     }
     @State private var tab = Tab.features
@@ -116,6 +117,8 @@ struct AppSettingsView: View {
                     }
                 }
                 UpdateCard()
+            case .compatibility:
+                CompatibilityView(check: model.compatibility)
             case .about:
                 DashboardCard(title: "개인정보 및 약관", symbol: "hand.raised", minimumHeight: 0) {
                     HStack(spacing: 16) {

@@ -28,7 +28,9 @@
 		1B0A44AEDDD2B8249E6C29E2 /* VPNKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 661F64A4F3EAE67CA9B4A308 /* VPNKit.framework */; };
 		1B235D9A2BA70BB6F9975AA7 /* com.bettermac.fan-helper-v4.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2C26B696E837227B38BB175B /* com.bettermac.fan-helper-v4.plist */; };
 		1BB9F81FDD6AA96706C963BF /* com.bettermac.battery-helper.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B828E80A98D45DD6C2EB3DB /* com.bettermac.battery-helper.plist */; };
+		1DC7BFDCE837CEB19EDEF685 /* FanSMCValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0F3B7DE8F95B2169A62F5E6 /* FanSMCValue.swift */; };
 		1EE01C8B54582E425B46056A /* BetterMacDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 7CC8AE7E405EE91E2EDE1B6B /* BetterMacDomain */; };
+		1F46E40C4182E28D1A48A8C8 /* CompatibilityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A0B9C13BDE0A4896B55FD2 /* CompatibilityView.swift */; };
 		26C1A786030FB9BBBF66B871 /* PanelStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = D38E9374B5CAECCF59E7A648 /* PanelStyles.swift */; };
 		28DF712F9CF0702E535152DC /* FeatureControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AE13C06A207AC04A38997A6 /* FeatureControl.swift */; };
 		2A28322A522DB2A4745F47BC /* MacNetwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48BDE497C073B4FFAC4253AC /* MacNetwork.swift */; };
@@ -68,6 +70,7 @@
 		5751AE83D25A5243276482B0 /* MacBattery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D3818DD7074EACB3FFCE689 /* MacBattery.swift */; };
 		580715039A61A460EFAA2433 /* privacy.html in Resources */ = {isa = PBXBuildFile; fileRef = 0990F9B4155C34321E2A8311 /* privacy.html */; };
 		580CA82670D0172E4898693A /* FanMonitoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E3F4F7786AC29775D5EC1C /* FanMonitoring.swift */; };
+		5A6592460D0790A7E36FA37A /* CompatibilityCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD098052F5C116CD3B97BB23 /* CompatibilityCheck.swift */; };
 		5B67E59232B6EBFCAF3427BB /* DashboardCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112A7D41519321E2CFC7C2BC /* DashboardCard.swift */; };
 		5C8F09B380B5AE27F68BC2CD /* AppUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807008EBB866971988779E84 /* AppUpdates.swift */; };
 		5E0BB6BB442008AEEF5A7E82 /* Refresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430980646C56AAA997F8CA98 /* Refresh.swift */; };
@@ -194,6 +197,7 @@
 		F551DE5C26119522E31010DF /* WidgetControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C6A050B6156658F9CB77BA /* WidgetControl.swift */; };
 		F56B25E9A3F1FFCC5722F1F1 /* PhotoEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF1BD90E8ED6CEAA3EAE901D /* PhotoEncoder.swift */; };
 		F6E0EDB5B4A13EE0D8AD6E8A /* com.bettermac.fan-helper-v7.plist in Resources */ = {isa = PBXBuildFile; fileRef = F0E7DD1ADE8259489BC270E4 /* com.bettermac.fan-helper-v7.plist */; };
+		F7CFC93B6482592D34273D72 /* HardwareProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64386675867CFC6DB19F82E5 /* HardwareProbe.swift */; };
 		F92665AFDD5666398F5ED0A5 /* BetterMacWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 415D11C72A1DD784697F4054 /* BetterMacWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F9D166E20680ECF0C63A7F0E /* FanHelperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9CEECF57E2FFC6FC98982A /* FanHelperProtocol.swift */; };
 		FBCED1B13247B5196B03AF16 /* QuickControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED9C101D3769160AFF9B81D /* QuickControls.swift */; };
@@ -388,6 +392,7 @@
 		62889AF576A65E4EC07819F9 /* NotchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchView.swift; sourceTree = "<group>"; };
 		635648891C025ADB6D404597 /* SleepTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimer.swift; sourceTree = "<group>"; };
 		639F845FFC7BF7336AE361EE /* BatteryHelperProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHelperProtocol.swift; sourceTree = "<group>"; };
+		64386675867CFC6DB19F82E5 /* HardwareProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareProbe.swift; sourceTree = "<group>"; };
 		65697184ABAABD869F3C2C6F /* ProfileIcons */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ProfileIcons; path = VPN/Resources/ProfileIcons; sourceTree = SOURCE_ROOT; };
 		659FDCADE6B195E881B4EB73 /* BetterMacFanHelper */ = {isa = PBXFileReference; includeInIndex = 0; path = BetterMacFanHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		661F64A4F3EAE67CA9B4A308 /* VPNKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = VPNKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -417,6 +422,7 @@
 		89A7610A9A3FC44121591072 /* SetupPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupPreferences.swift; sourceTree = "<group>"; };
 		8C9566F818A4D9878E6123F2 /* NotchStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchStyles.swift; sourceTree = "<group>"; };
 		8D02EC4727E188CC7CB7B434 /* DisplayControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayControl.swift; sourceTree = "<group>"; };
+		90A0B9C13BDE0A4896B55FD2 /* CompatibilityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityView.swift; sourceTree = "<group>"; };
 		9229BF80A4D2601BF084B1EC /* BatteryPolicyEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryPolicyEditor.swift; sourceTree = "<group>"; };
 		95588774E87C59EF4680520D /* RangeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RangeScreen.swift; sourceTree = "<group>"; };
 		97640D022BC1138AFCF7574A /* FeatureManagementCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureManagementCard.swift; sourceTree = "<group>"; };
@@ -436,6 +442,7 @@
 		A9779866A50A24CB2D276785 /* maintain-helper.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "maintain-helper.sh"; sourceTree = "<group>"; };
 		A9B2F812D81BB1ECBA8DB25E /* HelperStatusRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperStatusRow.swift; sourceTree = "<group>"; };
 		AB65458895BF0772BE202D9B /* MacSleep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSleep.swift; sourceTree = "<group>"; };
+		AD098052F5C116CD3B97BB23 /* CompatibilityCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityCheck.swift; sourceTree = "<group>"; };
 		AD4CAE55EEEDA140FAACF4D0 /* ImportPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPanel.swift; sourceTree = "<group>"; };
 		AEE29CC9BE534E81D49E91D2 /* BundledHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledHelper.swift; sourceTree = "<group>"; };
 		AEFB7853501FA5D4A6471FA2 /* MacTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTranslation.swift; sourceTree = "<group>"; };
@@ -722,6 +729,7 @@
 		40E8F5A5E2CEFF54352AA663 /* Hardware */ = {
 			isa = PBXGroup;
 			children = (
+				64386675867CFC6DB19F82E5 /* HardwareProbe.swift */,
 				46CE2FDD2858571684794B7B /* MacHardware.swift */,
 			);
 			path = Hardware;
@@ -854,6 +862,7 @@
 			children = (
 				F7B6D0DFBF900A960F311F8B /* AppModel.swift */,
 				0288205404F133329906C55C /* AppPreferences.swift */,
+				AD098052F5C116CD3B97BB23 /* CompatibilityCheck.swift */,
 				BD05EC424B26DB31AE90B15F /* Notifications.swift */,
 				430980646C56AAA997F8CA98 /* Refresh.swift */,
 				37AB8EE11A4AB4F124F03BDF /* Helpers */,
@@ -873,6 +882,7 @@
 			isa = PBXGroup;
 			children = (
 				4BF8C7634C41C991275C7387 /* AppSettingsView.swift */,
+				90A0B9C13BDE0A4896B55FD2 /* CompatibilityView.swift */,
 				97640D022BC1138AFCF7574A /* FeatureManagementCard.swift */,
 				05F744EB90D0CC7017631A7B /* LegalDocuments.swift */,
 				4AB94935187BC52B97D96C66 /* NotificationViews.swift */,
@@ -1604,6 +1614,8 @@
 				B9539EDE41A9F531CE10278F /* BundledHelper.swift in Sources */,
 				BA82961E41FDC182B315C45E /* CaffeineView.swift in Sources */,
 				BE7A1210982A74DD341A0B77 /* ChargeControl.swift in Sources */,
+				5A6592460D0790A7E36FA37A /* CompatibilityCheck.swift in Sources */,
+				1F46E40C4182E28D1A48A8C8 /* CompatibilityView.swift in Sources */,
 				DF47E34E10BC5A8EBA088C7D /* ConversionFiles.swift in Sources */,
 				83618A8FF58149B054271263 /* ConversionOptions.swift in Sources */,
 				B206642195B89A30A14B2266 /* ConversionView.swift in Sources */,
@@ -1620,6 +1632,7 @@
 				2B9F0E74945472A7747B192F /* FanHelperProtocol.swift in Sources */,
 				DA5ABC9B4F540A56F767FFC2 /* FanLifecycle.swift in Sources */,
 				580CA82670D0172E4898693A /* FanMonitoring.swift in Sources */,
+				1DC7BFDCE837CEB19EDEF685 /* FanSMCValue.swift in Sources */,
 				9039B15B44626E1538A0F754 /* Feature.swift in Sources */,
 				28DF712F9CF0702E535152DC /* FeatureControl.swift in Sources */,
 				9FAF70A61EDA0AC6AF1E4460 /* FeatureDestination.swift in Sources */,
@@ -1627,6 +1640,7 @@
 				929C256289D67A62DA74A342 /* FeatureSwitch.swift in Sources */,
 				82E7CE5DC9A82ADBC6A74B85 /* FileConversion.swift in Sources */,
 				ED4E4740BFD04C171A0032D6 /* FileTools.swift in Sources */,
+				F7CFC93B6482592D34273D72 /* HardwareProbe.swift in Sources */,
 				0BAE5A3B0C57D65F7C9236F5 /* HelperConnections.swift in Sources */,
 				747C59E7BC61A680951CE6C7 /* HelperManagement.swift in Sources */,
 				875EEF4A7A630A4615F63437 /* HelperReply.swift in Sources */,
@@ -1832,14 +1846,14 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VPN/Tunnel.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a\" -framework Security -framework SystemConfiguration";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.tunnel;
 				PRODUCT_MODULE_NAME = VPNTunnel;
@@ -1857,7 +1871,7 @@
 				CODE_SIGN_ENTITLEMENTS = BetterMac/BetterMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BetterMac/Info.plist;
@@ -1865,7 +1879,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/libbettermac_core.a\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app;
 				PRODUCT_NAME = BetterMac;
@@ -1900,14 +1914,14 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VPN/Tunnel.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a\" -framework Security -framework SystemConfiguration";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.tunnel;
 				PRODUCT_MODULE_NAME = VPNTunnel;
@@ -1923,7 +1937,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -1934,7 +1948,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a\" -framework Security -framework SystemConfiguration";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.VPNKit;
 				SDKROOT = macosx;
@@ -1951,7 +1965,7 @@
 				CODE_SIGN_ENTITLEMENTS = BetterMac/BetterMac.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BetterMac/Info.plist;
@@ -1959,7 +1973,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/libbettermac_core.a\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app;
 				PRODUCT_NAME = BetterMac;
@@ -2029,14 +2043,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VPN/ProfileAgent.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.profiles;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -2050,7 +2064,7 @@
 				CODE_SIGN_ENTITLEMENTS = BetterMacWidget/BetterMacWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = BetterMacWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2058,7 +2072,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.widget;
 				PRODUCT_NAME = BetterMacWidget;
 				SDKROOT = macosx;
@@ -2113,7 +2127,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "";
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -2124,7 +2138,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				OTHER_LDFLAGS = "$(inherited) \"$(SRCROOT)/.build/rust/vpn/release/libvpn_runtime.a\" -framework Security -framework SystemConfiguration";
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.VPNKit;
 				SDKROOT = macosx;
@@ -2141,7 +2155,7 @@
 				CODE_SIGN_ENTITLEMENTS = BetterMacWidget/BetterMacWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = BetterMacWidget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2149,7 +2163,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.widget;
 				PRODUCT_NAME = BetterMacWidget;
 				SDKROOT = macosx;
@@ -2162,14 +2176,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 41;
+				CURRENT_PROJECT_VERSION = 42;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = VPN/ProfileAgent.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.8.3;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.bettermac.app.profiles;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;

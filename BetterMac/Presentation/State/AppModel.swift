@@ -44,7 +44,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    let unsupportedFeatures: Set<Feature> = {
+    let compatibility: CompatibilityCheck
+    @Published private(set) var unsupportedFeatures: Set<Feature> = {
         var unsupported = MacHardware.current.unavailable
         if #unavailable(macOS 15) { unsupported.insert(.translation) }
         return unsupported
@@ -230,6 +231,17 @@ final class AppModel: ObservableObject {
 
     init(services: AppServices = .live) {
         self.services = services
+        compatibility = CompatibilityCheck(scan: services.scanHardware)
+        compatibility.onScan = { [weak self] scan in
+            // A confirmed zero count can identify a new fanless family. Do not
+            // erase saved presets, or hide a fan that the helper actually sees.
+            guard let self, scan.fanless, self.fans.isEmpty, !self.unsupportedFeatures.contains(.turbine) else { return }
+            self.unsupportedFeatures.insert(.turbine)
+            self.fanFeatureRequested = false
+            self.selectFeature(self.selectedFeature)
+            if !self.needsSetup { self.publishWidgetState(force: true) }
+        }
+        compatibility.refresh()
         if needsSetup { conversion.setEnabled(false) }
         else { startServices() }
     }

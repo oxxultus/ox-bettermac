@@ -15,9 +15,9 @@ extension AppModel {
             refreshHelperRegistration()
             let launchAtLogin = MacLogin.launchesAtLogin
             if self.launchAtLogin != launchAtLogin { self.launchAtLogin = launchAtLogin }
-            let available = services.battery.supportsNativeLimit
+            let available = !unsupportedFeatures.contains(.battery) && services.battery.supportsNativeLimit
             if nativeChargeLimitAvailable != available { nativeChargeLimitAvailable = available }
-            if !batteryHelperUpdateInProgress {
+            if !unsupportedFeatures.contains(.battery), !batteryHelperUpdateInProgress {
                 let state = services.battery.state
                 if batteryHelperState != state { batteryHelperState = state }
                 let update = services.battery.updateAvailable
@@ -29,7 +29,7 @@ extension AppModel {
                 }
                 if isFeatureEnabled(.battery) { probeBatteryHelper(synchronizeOnSuccess: needsPolicySync) }
             }
-            if !fanHelperUpdateInProgress && !removingFanHelper {
+            if !unsupportedFeatures.contains(.turbine), !fanHelperUpdateInProgress && !removingFanHelper {
                 let state = services.fan.state
                 if fanHelperState != state { fanHelperState = state; fanHelperResponsive = false }
                 let update = services.fan.updateAvailable

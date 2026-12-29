@@ -37,6 +37,15 @@ struct QuickAccessTests {
         let unknown = MacHardware(hasInternalBattery: true, productName: nil)
         precondition(desktop.unavailable == [.battery] && air.unavailable == [.turbine])
         precondition(unknown.unavailable.isEmpty)
+        precondition(MacHardware(hasInternalBattery: true, productName: "MacBook Neo").unavailable == [.turbine])
+        for product in ["Mac mini", "Mac Studio", "iMac", "Mac Pro"] {
+            let mac = MacHardware(hasInternalBattery: false, productName: product)
+            precondition(mac.isDesktop && mac.unavailable == [.battery])
+            precondition(!Feature.sidebar(excluding: mac.unavailable).contains(.battery))
+            precondition(!quick.visible.filter { !mac.unavailable.contains($0) }.contains(.battery))
+        }
+        precondition(!air.isDesktop && !unknown.isDesktop)
+        precondition(!quick.visible.filter { !air.unavailable.contains($0) }.contains(.turbine))
         precondition(!MacHardware.isInternalBattery(["Type": "UPS", "Transport Type": "Internal"]))
         precondition(MacHardware.isInternalBattery(["Type": "InternalBattery"]))
         // Settings and Overview are permanent, including when migrating legacy preferences.

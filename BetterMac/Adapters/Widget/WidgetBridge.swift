@@ -21,7 +21,9 @@ extension AppModel {
                                   temperature: batteryTemperature.map { Int($0.rounded()) }) : nil
         let note = unsupportedFeatures.contains(.battery) ? "내장 배터리 없음"
             : isFeatureEnabled(.battery) ? "측정 대기" : "배터리 기능 꺼짐"
-        let state = WidgetState(timer: timer, battery: battery, batteryNote: note, fans: widgetFans, updated: .now)
+        let state = WidgetState(timer: timer, battery: battery, batteryNote: note, fans: widgetFans, updated: .now,
+                                hasBattery: !unsupportedFeatures.contains(.battery),
+                                hasFans: !unsupportedFeatures.contains(.turbine))
         let reload = force || state.shouldReload(after: lastWidgetState, lastReload: lastWidgetReload)
         // Snapshot the existing monitor; don't spend WidgetKit's update budget on every RPM change.
         guard reload || state.updated.timeIntervalSince(lastWidgetState?.updated ?? .distantPast) >= 30 else { return }

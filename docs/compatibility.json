@@ -1,0 +1,25 @@
+[
+  {
+    "model": "Mac16,7",
+    "chip": "Apple M4 Pro",
+    "firmware": "mBoot-20457.61.4",
+    "os": "27.3.0",
+    "version": "0.8.4",
+    "charge": "readOnly",
+    "discharge": "readOnly",
+    "fanControl": "readOnly",
+    "keys": [
+      "CHIE"
+    ],
+    "ranges": [
+      [
+        1350,
+        5777
+      ],
+      [
+        1350,
+        5777
+      ]
+    ]
+  }
+]

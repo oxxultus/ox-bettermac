@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/check-architecture.sh
+python3 scripts/compatibility.py --check
 bash scripts/verify-vpn.sh
 swift test --package-path Modules --scratch-path "$PWD/.build/modules"
 bash scripts/build-core.sh test

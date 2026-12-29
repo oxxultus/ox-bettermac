@@ -3,6 +3,10 @@ import SwiftUI
 struct FeatureManagementCard: View {
     @EnvironmentObject private var model: AppModel
 
+    private var items: [Feature] {
+        Feature.configurable.filter { $0 == .translation || !model.unsupportedFeatures.contains($0) }
+    }
+
     var body: some View {
         DashboardCard(title: "기능 관리", symbol: "switch.2", minimumHeight: 0) {
             Text("사용하지 않는 기능은 사이드바, 개요, 노치에서 숨겨집니다. 기존 설정과 빠른 제어 순서는 유지됩니다.")
@@ -10,8 +14,8 @@ struct FeatureManagementCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
-                ForEach(Feature.configurable) { feature in
-                    if feature != Feature.configurable.first { Divider().padding(.leading, 38) }
+                ForEach(items) { feature in
+                    if feature != items.first { Divider().padding(.leading, 38) }
                     HStack(spacing: 10) {
                         Image(systemName: feature.symbol)
                             .font(.system(size: 16, weight: .medium))
@@ -25,7 +29,7 @@ struct FeatureManagementCard: View {
                         }
                         Spacer(minLength: 8)
                         if model.unsupportedFeatures.contains(feature) {
-                            Text(feature == .translation ? "macOS 15 이상 필요" : "이 Mac에서 미지원")
+                            Text("macOS 15 이상 필요")
                                 .font(.callout).foregroundStyle(.secondary)
                         } else {
                             FeatureSwitch(feature: feature)

@@ -58,10 +58,22 @@ struct WidgetState: Codable, Equatable {
     let batteryNote: String
     let fans: Fans
     var updated: Date
+    // Optional for snapshots from versions before hardware filtering.
+    var hasBattery: Bool?
+    var hasFans: Bool?
+
+    func supports(_ kind: Kind) -> Bool {
+        switch kind {
+        case .battery: hasBattery != false
+        case .turbine: hasFans != false
+        case .overview, .caffeine: true
+        }
+    }
 
     func shouldReload(after previous: Self?, lastReload: Date) -> Bool {
         guard let previous else { return true }
-        return timer != previous.timer || battery?.status != previous.battery?.status ||
+        return hasBattery != previous.hasBattery || hasFans != previous.hasFans ||
+            timer != previous.timer || battery?.status != previous.battery?.status ||
             battery?.limit != previous.battery?.limit || batteryNote != previous.batteryNote ||
             fans.status != previous.fans.status || updated.timeIntervalSince(lastReload) >= 900
     }
