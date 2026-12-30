@@ -6,18 +6,18 @@
     <description>BetterMac for Apple Silicon</description>
     <sparkle:bundleIdentifier>com.bettermac.app</sparkle:bundleIdentifier>
     <item>
-      <title>BetterMac 0.8.7</title>
-      <description><![CDATA[노치를 열거나 마우스로 VPN 카드를 눌렀을 때 VPN에만 생기던 파란 테두리를 없앴습니다. 다른 카드처럼 아래의 짧은 선으로 선택 상태를 확인하세요.]]></description>
-      <pubDate>Tue, 29 Dec 2026 10:37:07 +0000</pubDate>
-      <sparkle:version>45</sparkle:version>
-      <sparkle:shortVersionString>0.8.7</sparkle:shortVersionString>
+      <title>BetterMac 0.8.8</title>
+      <description><![CDATA[VPN 프로필 옆 별표를 누르면 앱과 노치의 목록 상단에 고정됩니다. 나머지 프로필도 그대로 보이고, 검색어와 연결 상태는 유지됩니다. 별표를 다시 누르면 이름순으로 돌아갑니다.]]></description>
+      <pubDate>Wed, 30 Dec 2026 12:42:49 +0000</pubDate>
+      <sparkle:version>46</sparkle:version>
+      <sparkle:shortVersionString>0.8.8</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.7/BetterMac-0.8.7-arm64.dmg"
-                 sparkle:edSignature="NFTWGBqZi+g6lbKRxgukIaarYHNTtZI4jwBbwjOApKzlE/a0C5E9CRqPVV1vRcTmV8roHlhgy7ur3GQESYvVCg==" length="50302844" type="application/octet-stream"/>
+      <enclosure url="https://github.com/oxxultus/ox-bettermac/releases/download/v0.8.8/BetterMac-0.8.8-arm64.dmg"
+                 sparkle:edSignature="HFxZ5kuSWRp06FXZf+1bMu7U6G+7P9f0wc1lLjK1v0R1FG1AUvKlqrbp28F8hBaFWlu9w+E6lZI5kumIPhMfAA==" length="50277554" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: SRssFQl1Q34COquuPHzsJIbRRg1cDM7/Fm7Sk5ibrf5nQ1i2Ah125hTmo9WuXA4fCJ25njDx/ihTKhPV4bOKCA==
-length: 1221
+edSignature: DvYkVDtC+djeyrVX0DgrqJ1p8JaEG5eekAL4UohyTkKPGhEc1oyGxBUcRcThWiEoFqILyNJFTuMzAmzZbPqVAQ==
+length: 1262
 -->
