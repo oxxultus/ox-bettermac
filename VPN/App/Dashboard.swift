@@ -6,9 +6,8 @@ struct Dashboard: View {
 
   var body: some View {
     let items = m.quickProfiles
-    let filtered = Set(m.sidebarProfiles.map(\.id))
-    let searching = !m.filter.isEmpty || m.favoritesOnly
-    let visible = items.filter { filtered.contains($0.id) && (!onlineOnly || $0.online) }
+    let searching = !m.filter.isEmpty
+    let visible = items.filter { $0.matches(m.filter, onlineOnly: onlineOnly) }
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 12) {
         Text("VPN 프로필").font(.system(size: 18, weight: .semibold)).fixedSize()
@@ -26,8 +25,8 @@ struct Dashboard: View {
         }.buttonStyle(.plain).fixedSize()
       }
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 10) { search.frame(minWidth: 180); filters }
-        VStack(spacing: 10) { search; filters.frame(maxWidth: .infinity, alignment: .trailing) }
+        HStack(spacing: 10) { search.frame(minWidth: 180); connectionFilter }
+        VStack(spacing: 10) { search; connectionFilter.frame(maxWidth: .infinity, alignment: .trailing) }
       }
       if case .failed = m.l2tp {
         HStack {
@@ -43,7 +42,7 @@ struct Dashboard: View {
         VStack(spacing: 10) {
           if onlineOnly || searching {
             Text(searching ? "검색 조건에 맞는 프로필이 없습니다." : "현재 연결된 프로필이 없어요.")
-            Button("전체 보기") { onlineOnly = false; m.favoritesOnly = false; m.filter = "" }
+            Button("전체 보기") { onlineOnly = false; m.filter = "" }
           } else {
             Image(systemName: "shield").font(.title2)
             Text("프로필 추가에서 WireGuard 설정 파일을 가져오거나 L2TP/IPsec 정보를 입력하세요.")
@@ -76,27 +75,15 @@ struct Dashboard: View {
     .padding(.horizontal, 12).frame(height: 36).panel(10)
   }
 
-  private var filters: some View {
-    HStack(spacing: 10) {
-      Button { m.favoritesOnly.toggle() } label: {
-        Label("즐겨찾기", systemImage: m.favoritesOnly ? "star.fill" : "star")
-          .foregroundStyle(m.favoritesOnly ? Color.vpn : Color.primary)
-          .padding(.horizontal, 12).frame(height: 36)
-          .background(Color.vpn.opacity(m.favoritesOnly ? 0.1 : 0), in: RoundedRectangle(cornerRadius: 10))
-          .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.primary.opacity(0.13)) }
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain).help("즐겨찾기만 보기")
-      .accessibilityAddTraits(m.favoritesOnly ? .isSelected : [])
-      Picker("표시할 프로필", selection: $onlineOnly) {
-        Text("전체").tag(false)
-        Text("연결됨").tag(true)
-      }.pickerStyle(.segmented).controlSize(.large).labelsHidden().frame(width: 162)
-    }.fixedSize()
+  private var connectionFilter: some View {
+    Picker("표시할 프로필", selection: $onlineOnly) {
+      Text("전체").tag(false)
+      Text("연결됨").tag(true)
+    }.pickerStyle(.segmented).controlSize(.large).labelsHidden().fixedSize()
   }
 
   private func profile(_ item: ProfileSummary) -> some View {
-    HStack(spacing: 12) {
+    HStack(spacing: 8) {
       Button {
         m.select(item.id)
       } label: {
@@ -115,14 +102,14 @@ struct Dashboard: View {
           Button("아이콘 변경…") { m.iconPicker = item.id }
           Button(item.starred ? "즐겨찾기 해제" : "즐겨찾기에 추가") { m.toggleFavorite(item.id) }
         }
-      let favorite = item.starred ? "즐겨찾기 해제" : "즐겨찾기에 추가"
+      let favorite = item.starred ? "즐겨찾기 해제" : "즐겨찾기에 추가해 목록 상단에 고정"
       Button { m.toggleFavorite(item.id) } label: {
         Image(systemName: item.starred ? "star.fill" : "star")
           .foregroundStyle(item.starred ? Color.orange : Color.secondary)
           .frame(width: 26, height: 30).contentShape(Rectangle())
       }.buttonStyle(.plain).help(favorite).accessibilityLabel(item.name + " " + favorite)
       ProfileSwitch(m: m, item: item, openApp: {})
-        .frame(minWidth: 120, alignment: .trailing)
+        .frame(minWidth: 138, alignment: .trailing)
       Button { m.select(item.id) } label: {
         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
           .frame(width: 16, height: 30).contentShape(Rectangle())

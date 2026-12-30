@@ -82,14 +82,11 @@ actor TestL2TP: L2TPPort {
       && model.isFavorite(.tailscale))
   precondition(model.catalog.filter { $0.id == .tailscale }.count == 1)
   model.filter = "L2TP"
-  precondition(
-    model.sidebarProfiles.count == 2
-      && model.sidebarProfiles[0].name != model.sidebarProfiles[1].name)
-  model.favoritesOnly = true
-  precondition(model.sidebarProfiles.map(\.id) == [.l2tp(idle.id)])
+  let matches = model.quickProfiles.filter { $0.matches(model.filter, onlineOnly: false) }
+  precondition(matches.map(\.id) == [.l2tp(idle.id), .l2tp(twinName.id)])
+  precondition(matches[0].name != matches[1].name)
   precondition(model.report.count > model.activeReport.count && model.activeReport.count == 0)
   model.filter = ""
-  model.favoritesOnly = false
   await port.set([idle])
   await model.refreshL2TP()
   model.screen = .home

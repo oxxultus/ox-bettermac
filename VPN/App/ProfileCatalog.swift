@@ -34,6 +34,13 @@ struct ProfileSummary: Identifiable {
   var subtitle: String {
     id == .tailscale ? (detail.isEmpty ? "메시 VPN" : detail) : id.kind
   }
+
+  func matches(_ query: String, onlineOnly: Bool) -> Bool {
+    if onlineOnly && !online { return false }
+    return query.isEmpty || name.localizedCaseInsensitiveContains(query)
+      || id.kind.localizedCaseInsensitiveContains(query)
+      || subtitle.localizedCaseInsensitiveContains(query)
+  }
 }
 
 protocol FavoriteStore {
@@ -77,13 +84,12 @@ extension Model {
     return items.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
 
-  var sidebarProfiles: [ProfileSummary] {
+  // The dashboard and notch share the same order. Stable sorting keeps each group in name order.
+  var quickProfiles: [ProfileSummary] {
     catalog.filter { item in
-      (!favoritesOnly || item.starred)
-        && (filter.isEmpty || item.name.localizedCaseInsensitiveContains(filter)
-          || item.id.kind.localizedCaseInsensitiveContains(filter)
-          || item.subtitle.localizedCaseInsensitiveContains(filter))
-    }
+      if item.id == .tailscale, case .failure(_, true) = mesh { return false }
+      return item.id != .tailscale || !isReadingMesh
+    }.sorted { $0.starred && !$1.starred }
   }
 
   var meshStatus: String {

@@ -6,13 +6,6 @@ enum QuickVPNAction: String {
 }
 
 extension Model {
-  var quickProfiles: [ProfileSummary] {
-    catalog.filter { item in
-      if item.id == .tailscale, case .failure(_, true) = mesh { return false }
-      return item.id != .tailscale || !isReadingMesh
-    }
-  }
-
   private func overlapsActiveRoute(_ id: ProfileID) -> Bool {
     guard let routes = report.input[id], !activeReport.input.isEmpty else { return false }
     var candidate = activeReport.input

@@ -113,7 +113,6 @@ struct Rate: Identifiable {
   @Published var meshBusy = false
   @Published var refreshing = false
   @Published var filter = ""
-  @Published var favoritesOnly = false
 
   var vpnReady: Bool { vpn.available }
   var selected: Profile? {
@@ -231,7 +230,6 @@ struct Rate: Identifiable {
         plan: pending.plan, dnsChoice: dnsChoice)
       try store.insert(p, config: pending.bytes)
       self.addition = nil
-      favoritesOnly = false
       filter = ""
       reload()
       select(p)

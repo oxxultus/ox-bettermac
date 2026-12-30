@@ -210,7 +210,6 @@ private struct ProfileApproval: View {
           Button("프로필 보기") {
             m.addition = nil
             m.filter = ""
-            m.favoritesOnly = false
             m.select(.l2tp(match.id))
           }.keyboardShortcut(.defaultAction)
         } else {
